@@ -1,14 +1,10 @@
 {
-  "title": "Oxford Dental Centre",
-  "description": "Oxford Dental Centre - Professional dental care and treatments.",
-  "language": "en",
+  "description": "Download complete files quickly and easily, with a straightforward way to access and save the resources you need.",
   "robots": {
-    "index": true
-  },
-  "icons": {
-    "icon": "/favicon.png"
+    "index": false
   },
   "accessibility": {
-    "addBypassLinks": true
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
   }
 }

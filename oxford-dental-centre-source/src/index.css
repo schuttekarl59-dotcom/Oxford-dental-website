@@ -1,249 +1,94 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
-@layer base {
-  body {
-    background-color: #f7f7f2;
-    color: #172c32;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-    -webkit-font-smoothing: antialiased;
+@font-face { font-family: 'Cormorant Garamond:Regular'; src: url('https://static.figma.com/font/CormorantGaramond_wght__1') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Cormorant Garamond:SemiBold'; src: url('https://static.figma.com/font/CormorantGaramond_wght__1') format('woff2'); font-style: normal; font-weight: 600; font-display: swap; }
+@font-face { font-family: 'DM Sans:Regular'; src: url('https://static.figma.com/font/DMSans_opsz_wght__1') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: 'DM Sans:Medium'; src: url('https://static.figma.com/font/DMSans_opsz_wght__1') format('woff2'); font-style: normal; font-weight: 500; font-display: swap; }
+@font-face { font-family: 'DM Sans:Bold'; src: url('https://static.figma.com/font/DMSans_opsz_wght__1') format('woff2'); font-style: normal; font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Inter:Regular'; src: url('https://static.figma.com/font/Inter_1') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Inter:Medium'; src: url('https://static.figma.com/font/Inter_1') format('woff2'); font-style: normal; font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Inter:Semi Bold'; src: url('https://static.figma.com/font/Inter_1') format('woff2'); font-style: normal; font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Noto Sans Math:Regular'; src: url('https://static.figma.com/font/NotoSansMath-Regular_1') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Noto Sans Symbols2:Regular'; src: url('https://static.figma.com/font/NotoSansSymbols2-Regular_5') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Noto Sans Symbols:Regular'; src: url('https://static.figma.com/font/NotoSansSymbols-VF_2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Noto Sans:Regular'; src: url('https://static.figma.com/font/NotoSans-VF_3') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
+
+@theme {
+  --color-navy: #123b5d;
+  --color-body: #556574;
+  --color-gold: #c49952;
+  --color-bronze: #7a5729;
+  --color-cream: #f6f1e8;
+  --color-sand: #f7f3eb;
+  --color-mist: #edf3f6;
+  --color-page: #f5f8fa;
+  --color-paper: #fffefb;
+  --color-edge: #e5e0d6;
+  --font-display: 'Cormorant Garamond:Regular', Georgia, serif;
+  --font-heading: 'Cormorant Garamond:SemiBold', Georgia, serif;
+  --font-copy: 'DM Sans:Regular', Arial, sans-serif;
+  --font-copy-medium: 'DM Sans:Medium', Arial, sans-serif;
+  --font-copy-bold: 'DM Sans:Bold', Arial, sans-serif;
+  --font-inter: 'Inter:Regular', Arial, sans-serif;
+  --font-inter-medium: 'Inter:Medium', Arial, sans-serif;
+  --font-inter-semibold: 'Inter:Semi Bold', Arial, sans-serif;
+  --shadow-panel: 0 8px 22px #0d29401a;
+  --animate-dissolve: dissolve 250ms cubic-bezier(0, 0, .58, 1);
+}
+
+@keyframes dissolve {
+  from { opacity: .35; }
+  to { opacity: 1; }
+}
+
+/* Subtle, one-time scroll reveals. Elements remain visible after their first reveal. */
+.scroll-reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition:
+    opacity 650ms cubic-bezier(.2, .7, .2, 1),
+    transform 650ms cubic-bezier(.2, .7, .2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.scroll-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  will-change: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-reveal,
+  .scroll-reveal.is-visible {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    will-change: auto;
   }
 }
 
-@layer components {
-  .nav-link {
-    font-size: 0.875rem;
-    font-weight: 500;
-    letter-spacing: 0.025em;
-    color: #14383d;
-    transition: color 0.2s ease;
+@layer base {
+  body { background: var(--color-page); color: var(--color-navy); font-family: var(--font-copy); font-variation-settings: "opsz" 14; }
+  button, summary { cursor: pointer; }
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
-  .nav-link:hover,
-  .nav-link.active {
-    color: #477c74;
+  :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
   }
 
-  .nav-link.active {
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 8px;
-  }
-
-  .button-primary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.625rem;
-    border-radius: 0;
-    background-color: #14383d;
-    padding: 1rem 1.75rem;
-    font-size: 0.875rem;
-    font-weight: 500;
-    letter-spacing: 0.025em;
-    color: #ffffff;
-    transition: background-color 0.2s ease;
-  }
-
-  .button-primary:hover {
-    background-color: #1c4e55;
-  }
-
-  .button-secondary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.625rem;
-    border-radius: 0;
-    border: 1px solid rgba(20, 56, 61, 0.25);
-    background-color: transparent;
-    padding: 1rem 1.75rem;
-    font-size: 0.875rem;
-    font-weight: 500;
-    letter-spacing: 0.025em;
-    color: #14383d;
-    transition: all 0.2s ease;
-  }
-
-  .button-secondary:hover {
-    border-color: #14383d;
-    background-color: rgba(20, 56, 61, 0.05);
-  }
-
-  .button-light {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.625rem;
-    border-radius: 0;
-    background-color: #ffffff;
-    padding: 1rem 1.75rem;
-    font-size: 0.875rem;
-    font-weight: 500;
-    letter-spacing: 0.025em;
-    color: #14383d;
-    transition: background-color 0.2s ease;
-  }
-
-  .button-light:hover {
-    background-color: rgba(255, 255, 255, 0.9);
-  }
-
-  .section-pad {
-    padding-top: 5rem;
-    padding-bottom: 5rem;
-  }
-
-  @media (min-width: 1024px) {
-    .section-pad {
-      padding-top: 7rem;
-      padding-bottom: 7rem;
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
     }
-  }
-
-  .eyebrow {
-    font-size: 0.75rem;
-    letter-spacing: 0.18em;
-    color: #58736f;
-    text-transform: uppercase;
-    font-weight: 600;
-  }
-
-  .section-title {
-    font-family: serif;
-    font-size: clamp(2.4rem, 4.5vw, 4rem);
-    line-height: 1.05;
-    letter-spacing: -0.02em;
-  }
-
-  .body-copy {
-    font-size: 1.125rem;
-    line-height: 2rem;
-    color: #485f63;
-  }
-
-  .text-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    letter-spacing: 0.025em;
-    color: #14383d;
-    transition: color 0.2s ease;
-  }
-
-  .text-link:hover {
-    color: #477c74;
-  }
-
-  .field-label {
-    display: block;
-    font-size: 0.75rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    font-weight: 600;
-    margin-bottom: 0.5rem;
-    color: #485f63;
-  }
-
-  .field-input {
-    width: 100%;
-    border-radius: 0;
-    border: 1px solid rgba(20, 56, 61, 0.2);
-    background-color: #ffffff;
-    padding: 0.875rem 1rem;
-    font-size: 0.875rem;
-    color: #172c32;
-    outline: none;
-    transition: border-color 0.2s ease;
-  }
-
-  .field-input:focus {
-    border-color: #14383d;
-  }
-
-  .admin-card {
-    background-color: #ffffff;
-    border: 1px solid rgba(20, 56, 61, 0.15);
-    padding: 2rem;
-    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
-  }
-
-  .admin-title {
-    font-family: serif;
-    font-size: 1.875rem;
-    font-weight: 500;
-    letter-spacing: -0.025em;
-    color: #14383d;
-  }
-
-  .admin-kicker {
-    font-size: 0.75rem;
-    letter-spacing: 0.18em;
-    color: #58736f;
-    text-transform: uppercase;
-    font-weight: 600;
-    margin-bottom: 0.25rem;
-  }
-
-  .admin-field-label {
-    display: block;
-    font-size: 0.75rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    font-weight: 600;
-    margin-bottom: 0.5rem;
-    color: #485f63;
-  }
-
-  .admin-field {
-    width: 100%;
-    border-radius: 0;
-    border: 1px solid rgba(20, 56, 61, 0.2);
-    background-color: #f7f7f2;
-    padding: 0.75rem 1rem;
-    font-size: 0.875rem;
-    color: #172c32;
-    outline: none;
-  }
-
-  .admin-field:focus {
-    border-color: #14383d;
-    background-color: #ffffff;
-  }
-
-  .admin-status {
-    display: inline-block;
-    padding: 0.25rem 0.625rem;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    border-radius: 9999px;
-  }
-
-  .admin-status.pending {
-    background-color: #fef3c7;
-    color: #92400e;
-  }
-
-  .admin-status.upcoming {
-    background-color: #e0efeb;
-    color: #14383d;
-  }
-
-  .admin-status.emergency {
-    background-color: #ffe0dc;
-    color: #9c3025;
-  }
-
-  .admin-status.completed {
-    background-color: #e6f4ea;
-    color: #137333;
-  }
-
-  .admin-status.cancelled {
-    background-color: #f1f3f4;
-    color: #5f6368;
   }
 }

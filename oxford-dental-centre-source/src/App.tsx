@@ -1,1588 +1,501 @@
-import { FormEvent, ReactNode, useEffect, useState } from "react";
-import { AdminLogin, AdminPortal, seedAppointments, type AdminAppointment } from "./AdminPanel";
-import aaidLogo from "./assets/associates/aaid.png";
-import invisalignLogo from "./assets/associates/invisalign-provider.png";
-import smilelignLogo from "./assets/associates/smilelign.png";
-import clinicLogo from "./assets/oxford-dental-centre-logo.png";
-import dentistPhoto from "./assets/onwner.png";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 
-type Page =
-  | "home"
-  | "treatments"
-  | "treatment"
-  | "emergency"
-  | "fees"
-  | "first-visit"
-  | "about"
-  | "contact";
+const clinic = 'Oxford Dental Centre'
+const address = '162 Banbury Road, Oxford OX2 7BT'
+const phone = '+44 1865 493372'
+const urgent = '+44 7985 716665'
+const tel = 'tel:+441865493372'
+const emergencyTel = 'tel:+447985716665'
+const assetPath = (file: string) => `${import.meta.env.BASE_URL}assets/${file}`
+const visitPath = '/first-visit'
+const bookPath = '/appointment'
+const treatmentPath = '/treatments'
+const pages = [
+  [treatmentPath, 'Treatments'], ['/emergencies', 'Emergencies'], ['/fees', 'Fees'],
+  [visitPath, 'First visit'], ['/about', 'About'], ['/contact', 'Contact'],
+] as const
 
-const clinicImage =
-  "https://images.unsplash.com/photo-1629909613654-28e377c37b09?crop=entropy&cs=tinysrgb&fit=crop&fm=jpg&q=85&w=1800";
-const chairImage =
-  "https://images.unsplash.com/photo-1643660527098-559f89e45a92?crop=entropy&cs=tinysrgb&fit=crop&fm=jpg&q=85&w=1400";
-const roomImage =
-  "https://images.unsplash.com/photo-1728342057953-94bfad8f0e7e?crop=entropy&cs=tinysrgb&fit=crop&fm=jpg&q=85&w=1200";
-const careImage =
-  "https://images.unsplash.com/photo-1777331903190-341a3dd0441b?crop=entropy&cs=tinysrgb&fit=crop&fm=jpg&q=85&w=1200";
+const treatments = [
+  ['general-dentistry', 'General Dentistry Services', 'Tooth-coloured fillings and general dental care.', 'ccc35ef1da3cd92d'],
+  ['dentures', 'Dentures', 'Full, partial, immediate and implant-supported dentures.', 'ed951e4d69c6eb9c'],
+  ['root-canal', 'Root Canal', 'Information about symptoms, treatment and aftercare.', 'e1d3012804556d85'],
+  ['orthodontics', 'Orthodontic Treatment', 'Speak with the practice about assessment and available treatment options.', 'f3f121d499e08c11'],
+  ['dental-implants', 'Dental Implants', 'Single and multiple implants, implant dentures, All-on-4/6/8, bone grafting and sinus grafting.', '780ee0c22738e966'],
+  ['extractions', 'Oral & Teeth Extractions', 'Routine and complex extractions, wisdom teeth, frenectomies and pre-orthodontic extractions.', 'd1dbd69f048794ff'],
+  ['cosmetic-dentistry', 'Cosmetic Dentistry', 'Veneers, composite bonding and professional whitening for a brighter, balanced smile.', '8aa3d7cd098ae184'],
+  ['dental-crowns', 'Dental Crowns', 'Custom crowns restore strength, protect damaged teeth and blend with your natural smile.', '0e29ba16ac473739'],
+  ['dental-bridges', 'Dental Bridges', 'Fixed restorations that close gaps, support your bite and restore everyday function.', 'a357395d61a2474d'],
+  ['oral-hygiene', 'Oral Hygiene & Bad Breath', 'Professional cleaning, gum-health support and personalised advice for fresher breath.', 'd0f3087e6519f9a1'],
+  ['wisdom-teeth', 'Wisdom Teeth', 'Assessment and treatment for painful, impacted or infected wisdom teeth.', 'e8a4281162bfc30c'],
+  ['anxious-patients', 'Dental Care for Anxious Patients', 'Calm, compassionate appointments at your pace, with no pressure or judgement.', 'e7ee343fa686fc01'],
+] as const
 
-const navItems: { label: string; page: Page }[] = [
-  { label: "Home", page: "home" },
-  { label: "Treatments", page: "treatments" },
-  { label: "Emergencies", page: "emergency" },
-  { label: "Fees", page: "fees" },
-  { label: "First visits", page: "first-visit" },
-  { label: "About", page: "about" },
-];
-export interface TreatmentDetail {
-  slug: string;
-  title: string;
-  subtitle: string;
-  text: string;
-  tag: string;
-  image: string;
-  page: Page;
-  eyebrow: string;
-  heading: string;
-  intro: string;
-  quickNote: string;
-  sections: {
-    title?: string;
-    paragraphs?: string[];
-    bullets?: string[];
-    checklist?: string[];
-  }[];
-}
-
-const treatments: TreatmentDetail[] = [
-  {
-    slug: "general-dentistry",
-    title: "General Dentistry Services",
-    subtitle:
-      "Tooth-Coloured Fillings – Smile with Confidence Ready to laugh freely and smile proudly?",
-    text: "Tooth-Coloured Fillings – Smile with Confidence Ready to laugh freely and smile proudly?",
-    tag: "Prevent",
-    image: chairImage,
-    page: "treatment",
-    eyebrow: "Everyday dental care",
-    heading:
-      "Tooth-Coloured Fillings – Smile with Confidence Ready to laugh freely and smile proudly?",
-    intro:
-      "At Oxford Dental Centre, our expertly crafted tooth-coloured fillings give you every reason to show off your smile. Unlike traditional grey amalgam fillings, our modern, dental care materials blend seamlessly with your natural teeth – so no one will ever know you've had dental work done. These virtually invisible fillings are the ideal solution if you want a flawless, confident smile.",
-    quickNote:
-      "Call our friendly team today on 01865 493372 or 07985716665 to book your appointment or learn more about how white fillings can transform your smile.",
-    sections: [
-      {
-        title: "Why choose Oxford Dental Centre for your general dentistry needs?",
-        checklist: [
-          "Natural-looking beautiful results",
-          "Performed by a highly skilled, experienced dentist",
-          "Feel confident to smile, laugh, and live boldly",
-        ],
-        paragraphs: [
-          "We use the latest techniques to ensure your comfort throughout the procedure.",
-          "In a relaxed atmosphere, we painlessly restore your tooth's appearance and function without compromising your bite.",
-          "Our goal is simple: to leave you with a radiant, healthy smile you will be proud to share.",
-        ],
-      },
-    ],
-  },
-    {
-    slug: "dentures",
-    title: "Dentures",
-    subtitle:
-      "Clear, considerate treatment planning focused on your comfort, dental health and long-term wellbeing.",
-    text: "Comfortable, natural-looking solutions designed to restore your smile and confidence.",
-    tag: "Restore",
-    image: chairImage,
-    page: "treatment",
-    eyebrow: "Everyday dental care",
-    heading: "Dentures in Oxford",
-    intro:
-      "Dentures are removable prosthetic devices used to replace missing teeth and surrounding gum tissue. They are custom-made using advanced, durable acrylic materials that closely resemble the appearance of natural teeth. At Oxford Dental Centre, our affordable dentures are designed to be strong, long-lasting, and resistant to staining – so your smile stays bright for years to come.",
-    quickNote:
-      "Call our friendly team today on 01865 493372 or 07985716665 to book your appointment or learn more about how white fillings can transform your smile.",
-    sections: [
-      {
-        title: "Benefits of Dentures from Oxford Dental Centre",
-        checklist: [
-          "Natural Appearance – Designed to match the shape, size, and shade of your original teeth.",
-          "Comfortable Fit – Modern techniques ensure a snug, secure fit with minimal irritation.",
-          "Facial Support – Dentures help fill out your cheeks and lips, reducing wrinkles and enhancing facial structure.",
-          "Improved Function – Regain the ability to eat, speak, and smile with confidence.",
-          "Budget-Friendly Options – We offer a variety of custom-made denture solutions to suit different budgets and lifestyle needs.",
-        ],
-      },
-      {
-        title: "Types of Dentures We Offer in Oxford",
-        paragraphs: ["We provide a full range of denture options tailored to your needs:"],
-        bullets: [
-          "Full Dentures – Replace all upper and/or lower teeth.",
-          "Partial Dentures – Ideal for replacing multiple missing teeth while preserving the remaining ones.",
-          "Immediate Dentures – Temporary dentures placed immediately after tooth extraction.",
-          "Implant-Supported Dentures – Provide maximum stability and comfort by anchoring to dental implants.",
-        ],
-      },
-    ],
-  },
-
-   {
-    slug: "root-canal",
-    title: "Root Canal",
-    subtitle:
-      "Clear, considerate treatment planning focused on your comfort, dental health and long-term wellbeing.",
-    text: "Careful treatment to relieve pain, remove infection and help preserve your natural tooth.",
-    tag: "Preserve",
-    image: chairImage,
-    page: "treatment",
-    eyebrow: "Everyday dental care",
-    heading: "Root Canal Treatment: Pain-Free Endodontic Care at Oxford Dental Centre",
-    intro:
-      "Root canal therapy doesn't have to be a daunting experience. It is a highly effective, pain-relieving solution designed to save an infected tooth from extraction while restoring your dental comfort and overall health.",
-    quickNote:
-      "Call our friendly team today on 01865 493372 or 07985716665 to book your appointment or learn more about how white fillings can transform your smile.",
-    sections: [
-      {
-        title: "Signs You May Need a Root Canal:",
-        bullets: [
-          "Persistent toothache or throbbing pain",
-          "Sensitivity to hot or cold",
-          "Swollen gums or tenderness",
-          "Discomfort when biting or chewing",
-          "Darkened or discolored teeth",
-        ],
-        paragraphs: [
-          "If you're experiencing any of these symptoms, don't delay. Early treatment can prevent complications.",
-        ],
-      },
-      {
-        title: "What to Expect:",
-        bullets: [
-          "We'll numb the area to ensure your complete comfort.",
-          "The infected pulp is carefully removed.",
-          "The canals are thoroughly cleaned and sealed.",
-          "A crown is placed to protect and strengthen the tooth.",
-        ],
-        paragraphs: [
-          "Typically, treatment requires one to two visits, depending on the tooth's condition.",
-        ],
-      },
-      {
-        title: "After Treatment Care",
-        paragraphs: [
-          "Your tooth may be sensitive for a few days, but this sensitivity is temporary. We recommend placing a crown afterward to ensure long-term protection and to restore the tooth's strength and function.",
-        ],
-      },
-    ],
-  },
-
-  {
-    slug: "orthodontic-treatment",
-    title: "Orthodontic Treatment",
-    subtitle:
-      "Clear, considerate treatment planning focused on your comfort, dental health and long-term wellbeing.",
-    text: "Personalised options to improve alignment, bite and long-term dental health.",
-    tag: "Straighten",
-    image: clinicImage,
-    page: "treatment",
-    eyebrow: "Everyday dental care",
-    heading: "Healthy smiles start with a trusted routine.",
-    intro:
-      "Regular examinations help us spot small changes before they become bigger concerns. Your visit is also time to talk—about sensitivity, confidence, habits or anything else on your mind.",
-    quickNote:
-      "Call our friendly team today on 01865 493372 or 07985716665 to book your appointment or learn more about how white fillings can transform your smile.",
-    sections: [
-      {
-        paragraphs: [
-          "We use digital imaging and careful clinical assessment to build a complete picture, then explain our findings in plain English.",
-        ],
-      },
-    ],
-  },
-  {
-    slug: "dental-implants",
-    title: "Dental Implants",
-    subtitle:
-      "Clear, considerate treatment planning focused on your comfort, dental health and long-term wellbeing.",
-    text: "A secure, long-lasting solution for replacing missing teeth.",
-    tag: "Replace",
-    image: careImage,
-    page: "treatment",
-    eyebrow: "Everyday dental care",
-    heading: "Permanent Tooth Replacement That Feels Natural",
-    intro:
-      "Missing teeth? Dental implants offer a permanent dental solution that provides a long-term, stable option, looking, feeling, and functioning just like natural teeth.",
-    quickNote:
-      "Call our friendly team today on 01865 493372 or 07985716665 to book your appointment or learn more about how white fillings can transform your smile.",
-    sections: [
-      {
-        title: "Why choose dental implants?",
-        bullets: [
-          "Prevent bone loss",
-          "Eat, speak, and smile with confidence",
-          "No slipping or clicking like dentures",
-          "Maintain facial structures and oral health",
-        ],
-      },
-      {
-        title: "Dental implant options we offer:",
-        bullets: [
-          "Single or multiple implants",
-          "Implant-supported dentures",
-          "Full mouth rehabilitations (All-on-4/6/8)",
-        ],
-        paragraphs: [
-          "Dental implants are suitable for most healthy adults. Even if you've lost bone, we provide advanced treatments like bone grafts and sinus grafts to ensure effective tooth replacement.",
-        ],
-      },
-    ],
-  },
-  {
-    slug: "oral-and-teeth-extractions",
-    title: "Oral & Teeth Extractions",
-    subtitle:
-      "Clear, considerate treatment planning focused on your comfort, dental health and long-term wellbeing.",
-    text: "Considered, gentle removal care with clear guidance before and after your appointment.",
-    tag: "Oral surgery",
-    image: roomImage,
-    page: "treatment",
-    eyebrow: "Everyday dental care",
-    heading: "Gentle, Stress-Free Tooth Removal",
-    intro:
-      "From simple extractions to complex surgical cases, we ensure every procedure is as painless and comfortable as possible.",
-    quickNote:
-      "Call our friendly team today on 01865 493372 or 07985716665 to book your appointment or learn more about how white fillings can transform your smile.",
-    sections: [
-      {
-        title: "We Perform:",
-        checklist: [
-          "Routine and complex extractions",
-          "Impacted wisdom tooth removals",
-          "Frenectomies",
-          "Pre-orthodontic extractions",
-        ],
-      },
-      {
-        title: "Why you may need a Tooth Extracted?",
-        checklist: [
-          "Severe tooth decay or infection",
-          "Fractured or broken teeth beyond repair",
-          "Dental crowding before orthodontic treatment",
-          "Preparation for dentures",
-          "Impacted wisdom teeth",
-        ],
-      },
-      {
-        title: "Why Choose Us?",
-        checklist: [
-          "Advanced Techniques, Exceptional Care",
-          "Modern anaesthetics for a pain-free experience",
-          "Clear aftercare instructions",
-          "Oral Surgeons for complex procedures",
-        ],
-      },
-    ],
-  },
-];
+const featured = [
+  [0, 'Prevent', 'General Dentistry', 'Tooth-coloured fillings and everyday care to help protect your natural smile.'],
+  [1, 'Restore', 'Dentures', 'Comfortable, natural-looking solutions designed around your needs.'],
+  [2, 'Preserve', 'Root Canal Treatment', 'Careful endodontic treatment to help preserve your natural tooth.'],
+  [4, 'Replace', 'Dental Implants', 'Implant treatment and implant-supported options.'],
+] as const
 
 const fees = [
-  ["Adult consultation", "£95"],
-  ["Child consultation", "£65"],
-  ["Hygiene appointment", "from £89"],
-  ["White filling", "from £185"],
-  ["Ceramic crown", "from £795"],
-  ["Teeth whitening", "from £395"],
-  ["Invisalign", "from £3,250"],
-];
+  ['Adult consultation', '£95'], ['Child consultation', '£65'], ['Hygiene appointment', 'From £89'],
+  ['White filling', 'From £185'], ['Ceramic crown', 'From £795'], ['Teeth whitening', 'From £395'], ['Invisalign', 'From £3,250'],
+] as const
 
-function Icon({
-  name,
-  size = 20,
-  className = "",
-}: {
-  name: "arrow" | "phone" | "clock" | "pin" | "menu" | "close" | "check" | "plus";
-  size?: number;
-  className?: string;
-}) {
-  const paths: Record<string, ReactNode> = {
-    arrow: (
-      <>
-        <path d="M5 12h14" />
-        <path d="m13 6 6 6-6 6" />
-      </>
-    ),
-    phone: (
-      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.69 2.8a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.33 1.85.56 2.81.69A2 2 0 0 1 22 16.92Z" />
-    ),
-    clock: (
-      <>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v5l3 2" />
-      </>
-    ),
-    pin: (
-      <>
-        <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
-        <circle cx="12" cy="10" r="2.5" />
-      </>
-    ),
-    menu: (
-      <>
-        <path d="M4 7h16" />
-        <path d="M4 12h16" />
-        <path d="M4 17h16" />
-      </>
-    ),
-    close: (
-      <>
-        <path d="m6 6 12 12" />
-        <path d="m18 6-12 12" />
-      </>
-    ),
-    check: <path d="m5 12 4 4L19 6" />,
-    plus: (
-      <>
-        <path d="M12 5v14" />
-        <path d="M5 12h14" />
-      </>
-    ),
-  };
-  return (
-    <svg
-      aria-hidden="true"
-      className={className}
-      fill="none"
-      height={size}
-      viewBox="0 0 24 24"
-      width={size}
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="1.7"
-    >
-      {paths[name]}
-    </svg>
-  );
+const wrap = 'mx-auto w-[calc(100%-44px)] max-w-[1250px] lg:w-[86%]'
+const panel = 'rounded-[18px] border border-edge bg-paper shadow-panel'
+const title = 'font-heading text-[38px] leading-[1.05] font-semibold md:text-[clamp(44px,4.45vw,64px)]'
+const subhead = 'font-heading text-[32px] leading-[1.08] font-semibold md:text-[42px]'
+const homeHeading = 'font-display text-[36px] leading-[1.03] md:text-[48px]'
+const paragraph = 'text-[16px] leading-[1.5] text-body'
+const action = 'inline-flex min-h-11 items-center justify-center gap-1.5 bg-navy px-5 py-2 text-center font-copy-bold text-[13px] font-bold uppercase text-white hover:bg-[#245477]'
+const textAction = 'inline-flex min-h-11 items-center gap-1.5 font-inter-semibold text-[12px] font-semibold hover:underline underline-offset-4'
+const fieldStyle = 'mt-2 min-h-12 w-full min-w-0 rounded-lg border border-[#ccdbe5] bg-white px-3.5 py-2.5 font-copy text-[14px] font-normal text-navy placeholder:text-body'
+
+const href = (path: string) => `#${path}`
+const serviceHref = (slug: string) => `${treatmentPath}/${slug}`
+
+function ButtonLink({ to = bookPath, children = 'Book an appointment', className = '', pill = false }: { to?: string; children?: ReactNode; className?: string; pill?: boolean }) {
+  return <a href={to.startsWith('/') ? href(to) : to} className={`${action} ${pill ? 'rounded-full' : 'rounded-[14px] border border-gold shadow-panel'} ${className}`}>{children}</a>
 }
 
-function App() {
-  const [page, setPage] = useState<Page>("home");
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [selectedTreatment, setSelectedTreatment] =
-  useState<TreatmentDetail>(treatments[0]);
-  const [portalMode, setPortalMode] = useState<"public" | "login" | "admin">("public");
-  const [appointments, setAppointments] = useState<AdminAppointment[]>(seedAppointments);
-
-  const navigate = (next: Page) => {
-    setPage(next);
-    setMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  useEffect(() => {
-    document.title = "Oxford Dental Centre";
-  }, []);
-
-  if (portalMode === "login") {
-    return (
-      <AdminLogin onBack={() => setPortalMode("public")} onLogin={() => setPortalMode("admin")} />
-    );
-  }
-
-  if (portalMode === "admin") {
-    return (
-      <AdminPortal
-        appointments={appointments}
-        onLogout={() => setPortalMode("login")}
-        onWebsite={() => setPortalMode("public")}
-        setAppointments={setAppointments}
-      />
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-[#f7f7f2] text-[#172c32]">
-      <Header
-        menuOpen={menuOpen}
-        navigate={navigate}
-        onAdminLogin={() => setPortalMode("login")}
-        page={page}
-        setMenuOpen={setMenuOpen}
-      />
-
-<main>
-  {page === "home" && <HomePage navigate={navigate} />}
-
-  {page === "treatments" && (
-    <TreatmentsPage
-      navigate={navigate}
-      treatments={treatments}
-      onSelectTreatment={setSelectedTreatment}
-    />
-  )}
-
-  {page === "treatment" && (
-    <TreatmentDetailsPage
-      navigate={navigate}
-      treatment={selectedTreatment}
-    />
-  )}
-
-  {page === "emergency" && <EmergencyPage navigate={navigate} />}
-  {page === "fees" && <FeesPage navigate={navigate} />}
-  {page === "first-visit" && <FirstVisitPage navigate={navigate} />}
-  {page === "about" && <AboutPage navigate={navigate} />}
-  {page === "contact" && (
-    <ContactPage setAppointments={setAppointments} />
-  )}
-</main>
-<Footer navigate={navigate} />
-</div>
-);
+function TextLink({ to, children, className = '' }: { to: string; children: ReactNode; className?: string }) {
+  return <a href={href(to)} className={`${textAction} ${className}`}>{children}</a>
 }
 
-
-function Header({
-  page,
-  navigate,
-  menuOpen,
-  setMenuOpen,
-  onAdminLogin,
-}: {
-  page: Page;
-  navigate: (page: Page) => void;
-  menuOpen: boolean;
-  setMenuOpen: (open: boolean) => void;
-  onAdminLogin: () => void;
-}) {
-  return (
-    <>
-      <div className="bg-[#14383d] px-5 py-2.5 text-[11px] tracking-[.12em] text-white/80 uppercase">
-        <div className="mx-auto flex max-w-7xl items-center justify-end gap-4 sm:gap-6">
-          <span className="hidden sm:inline">Independent dental care in the heart of Oxford</span>
-          <a
-            className="ml-auto hidden items-center gap-2 transition hover:text-white sm:flex"
-            href="tel:+441865493372"
-          >
-            <Icon name="phone" size={14} /> +44 1865 493372
-          </a>
-          <button
-            className="border-l border-white/20 pl-4 font-semibold text-white transition hover:text-[#9bc8bf] sm:pl-6"
-            onClick={onAdminLogin}
-          >
-            Staff admin login
-          </button>
-        </div>
-      </div>
-      <header className="sticky top-0 z-50 border-b border-[#16383e]/10 bg-[#f7f7f2]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-[82px] max-w-7xl items-center px-5 lg:px-8">
-          <button className="group mr-auto shrink-0" onClick={() => navigate("home")}>
-            <img
-              alt="Oxford Dental Centre — Personalised Care"
-              className="h-[62px] w-auto transition group-hover:opacity-80"
-              src={clinicLogo}
-            />
-          </button>
-          <nav className="hidden items-center gap-6 xl:flex" aria-label="Main navigation">
-            {navItems.map((item) => (
-              <button
-                className={`nav-link ${page === item.page || (page === "treatment" && item.page === "treatments") ? "active" : ""}`}
-                key={item.page}
-                onClick={() => navigate(item.page)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
-          <button
-            className="button-primary ml-8 hidden lg:flex"
-            onClick={() => navigate("contact")}
-          >
-            Book appointment <Icon name="arrow" size={17} />
-          </button>
-          <button
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
-            className="ml-5 grid h-11 w-11 place-items-center rounded-full border border-[#14383d]/15 xl:hidden"
-            onClick={() => setMenuOpen(!menuOpen)}
-          >
-            <Icon name={menuOpen ? "close" : "menu"} />
-          </button>
-        </div>
-        {menuOpen && (
-          <nav className="border-t border-[#14383d]/10 bg-[#f7f7f2] px-5 py-5 xl:hidden">
-            <div className="mx-auto grid max-w-7xl gap-1">
-              {navItems.map((item) => (
-                <button
-                  className="border-b border-[#14383d]/10 py-3 text-left font-medium"
-                  key={item.page}
-                  onClick={() => navigate(item.page)}
-                >
-                  {item.label}
-                </button>
-              ))}
-              <button className="button-primary mt-4 w-full" onClick={() => navigate("contact")}>
-                Book appointment <Icon name="arrow" size={17} />
-              </button>
-            </div>
-          </nav>
-        )}
-      </header>
-    </>
-  );
+function Photo({ image, alt = '', className }: { image: string; alt?: string; className: string }) {
+  const [failed, setFailed] = useState(false)
+  return <div className={`relative overflow-hidden bg-[#e6ecef] ${className}`}>
+    {failed
+      ? <span className="absolute inset-0 grid place-items-center p-2 text-center text-sm text-body">Photograph unavailable</span>
+      : <img src={assetPath(`${image}.png`)} alt={alt} className="absolute inset-0 size-full object-cover" onError={() => setFailed(true)} />}
+  </div>
 }
 
-function HomePage({
-  navigate,
-}: {
-  navigate: (page: Page) => void;
-}) {
-  const [review, setReview] = useState(0);
-  const reviews = [
-    {
-      quote:
-        "The whole team made me feel completely at ease. The care was thoughtful, unhurried and genuinely kind.",
-      name: "Emily R.",
-    },
-    {
-      quote:
-        "A beautiful practice with an exceptional team. Every part of my treatment was explained clearly.",
-      name: "James T.",
-    },
-    {
-      quote:
-        "The most comfortable dental experience I have had. I left feeling listened to and confident.",
-      name: "Sophie M.",
-    },
-  ];
-
-  return (
-    <>
-      <section className="relative min-h-[720px] overflow-hidden bg-[#dfeeea]">
-        <div className="absolute inset-y-0 right-0 w-full lg:w-[56%]">
-          <img
-            alt="Bright and modern treatment room at Oxford Dental Centre"
-            className="h-full w-full object-cover"
-            src={clinicImage}
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#dfeeea] via-[#dfeeea]/30 to-transparent lg:from-[#dfeeea]/50" />
-        </div>
-        <div className="relative mx-auto flex min-h-[720px] max-w-7xl items-center px-5 py-24 lg:px-8">
-          <div className="max-w-[650px]">
-            <p className="eyebrow">Oxford’s independent dental practice</p>
-            <h1 className="mt-7 font-serif text-[clamp(3.4rem,7vw,6.8rem)] leading-[.88] font-medium tracking-[-.04em]">
-              Care that feels
-              <span className="block italic text-[#477c74]">wonderfully human.</span>
-            </h1>
-            <p className="mt-8 max-w-lg text-lg leading-8 text-[#3e565a]">
-              At Oxford Dental Centre, we provide a comprehensive array of dental care services,
-              which include preventive dentistry, restorative dentistry, and expert dental
-              implants.
-            </p>
-            <div className="mt-10 flex flex-wrap gap-3">
-              <button className="button-primary" onClick={() => navigate("contact")}>
-                Book your visit <Icon name="arrow" size={18} />
-              </button>
-              <button className="button-secondary" onClick={() => navigate("treatments")}>
-                Explore treatments
-              </button>
-            </div>
-          </div>
-        </div>
-        <div className="absolute right-5 bottom-5 hidden rounded-sm bg-[#f7f7f2] p-5 shadow-xl md:block lg:right-10 lg:bottom-10">
-          <div className="flex items-center gap-4">
-            <span className="grid h-11 w-11 place-items-center rounded-full bg-[#e0efeb]">
-              <Icon name="clock" />
-            </span>
-            <div>
-              <p className="text-xs tracking-[.16em] text-[#677a7d] uppercase">Now welcoming</p>
-              <p className="mt-1 font-semibold">New patients</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="section-pad">
-        <div className="mx-auto max-w-7xl px-5 lg:px-8">
-          <div className="grid items-start gap-14 lg:grid-cols-[.8fr_1.2fr]">
-            <div>
-              <p className="eyebrow">Your dental home</p>
-              <h2 className="section-title mt-5">A calmer kind of dentistry.</h2>
-            </div>
-            <div className="grid gap-8 md:grid-cols-2">
-              <p className="text-xl leading-9 text-[#41585c]">
-                We believe exceptional dentistry begins with listening. Our independent Oxford
-                practice brings clinical expertise and thoughtful technology together in a space
-                designed around you.
-              </p>
-              <div className="border-l border-[#14383d]/15 pl-7">
-                {["Unhurried appointments", "Clear, honest advice", "Thoughtful modern care"].map(
-                  (item) => (
-                    <div
-                      className="flex items-center gap-3 border-b border-[#14383d]/10 py-3"
-                      key={item}
-                    >
-                      <span className="grid h-6 w-6 place-items-center rounded-full bg-[#9bc8bf]">
-                        <Icon name="check" size={14} />
-                      </span>
-                      <span className="font-medium">{item}</span>
-                    </div>
-                  ),
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="bg-[#14383d] py-24 text-white lg:py-32">
-        <div className="mx-auto max-w-7xl px-5 lg:px-8">
-          <div className="mb-14 flex flex-wrap items-end justify-between gap-6">
-            <div>
-              <p className="eyebrow text-[#9bc8bf]">What we offer</p>
-              <h2 className="mt-5 max-w-2xl font-serif text-5xl leading-tight md:text-6xl">
-                Care for every chapter of your smile.
-              </h2>
-            </div>
-            <button className="button-light" onClick={() => navigate("treatments")}>
-              View all treatments <Icon name="arrow" size={18} />
-            </button>
-          </div>
-          <div className="grid gap-px overflow-hidden bg-white/15 md:grid-cols-3">
-            {treatments.slice(0, 3).map((treatment, index) => (
-              <button
-                className="group relative min-h-[480px] overflow-hidden bg-[#14383d] text-left"
-                key={treatment.title}
-                onClick={() => navigate(treatment.page)}
-              >
-                <img
-                  alt=""
-                  className="absolute inset-0 h-full w-full object-cover opacity-65 transition duration-700 group-hover:scale-105 group-hover:opacity-50"
-                  src={treatment.image}
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0b292e] via-transparent to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 p-8">
-                  <span className="text-xs tracking-[.18em] text-[#c1ded8] uppercase">
-                    0{index + 1} · {treatment.tag}
-                  </span>
-                  <h3 className="mt-3 font-serif text-3xl">{treatment.title}</h3>
-                  <p className="mt-3 max-w-sm leading-7 text-white/75">{treatment.text}</p>
-                  <span className="mt-6 flex items-center gap-2 text-sm font-semibold">
-                    Learn more <Icon name="arrow" size={16} />
-                  </span>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="section-pad overflow-hidden">
-        <div className="mx-auto max-w-7xl px-5 lg:px-8">
-          <div className="grid items-center gap-14 lg:grid-cols-2">
-            <div className="relative">
-              <img
-                alt="A welcoming modern dental treatment space"
-                className="aspect-[4/5] w-[85%] object-cover"
-                src={chairImage}
-              />
-              <div className="absolute right-0 bottom-[-8%] w-[48%] bg-[#e4b982] p-7">
-                <p className="font-serif text-5xl">15+</p>
-                <p className="mt-2 text-sm leading-6">years of trusted dental care in Oxford</p>
-              </div>
-            </div>
-            <div>
-              <p className="eyebrow">Designed around you</p>
-              <h2 className="section-title mt-5">Expert care. Without the clinical feeling.</h2>
-              <p className="body-copy mt-7">
-                From our calm rooms to the way we explain each option, every detail is here to make
-                dental care feel easier. You will always know what is happening, why it matters and
-                what comes next.
-              </p>
-              <button className="text-link mt-9" onClick={() => navigate("about")}>
-                Meet the practice <Icon name="arrow" size={18} />
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="bg-[#e1ede9] py-24 lg:py-32">
-        <div className="mx-auto max-w-4xl px-5 text-center lg:px-8">
-          <p className="eyebrow">Kind words</p>
-          <div className="mt-8 text-[#d59d55]">★★★★★</div>
-          <blockquote className="mt-8 font-serif text-3xl leading-snug md:text-5xl">
-            “{reviews[review].quote}”
-          </blockquote>
-          <p className="mt-7 text-sm font-semibold tracking-[.14em] uppercase">
-            {reviews[review].name}
-          </p>
-          <div className="mt-10 flex justify-center gap-2">
-            {reviews.map((item, index) => (
-              <button
-                aria-label={`Show review by ${item.name}`}
-                className={`h-2 rounded-full transition-all ${review === index ? "w-8 bg-[#14383d]" : "w-2 bg-[#14383d]/25"}`}
-                key={item.name}
-                onClick={() => setReview(index)}
-              />
-            ))}
-          </div>
-        </div>
-      </section>
-    </>
-  );
+function Wordmark() {
+  const [failed, setFailed] = useState(false)
+  return <a href={href('/')} aria-label="Oxford Dental Centre home" className="flex h-[60px] w-[190px] shrink-0 items-center lg:h-[82px] lg:w-[238px]">
+    {failed ? <span className="font-heading text-[21px] leading-none font-semibold sm:text-[24px]">{clinic}</span> : <img src={assetPath("10e16ef778f4187e.png")} alt="" className="size-full object-contain" onError={() => setFailed(true)} />}
+  </a>
 }
 
-function PageHero({
-  eyebrow,
-  title,
-  text,
-  image = clinicImage,
-}: {
-  eyebrow: string;
-  title: string;
-  text: string;
-  image?: string;
-}) {
-  return (
-    <section className="relative overflow-hidden bg-[#14383d] text-white">
-      <div className="absolute inset-y-0 right-0 w-full opacity-45 lg:w-1/2 lg:opacity-75">
-        <img alt="" className="h-full w-full object-cover" src={image} />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#14383d] via-[#14383d]/35 to-transparent" />
-      </div>
-      <div className="relative mx-auto flex min-h-[520px] max-w-7xl items-end px-5 py-20 lg:px-8 lg:py-24">
-        <div className="max-w-2xl">
-          <p className="eyebrow text-[#9bc8bf]">{eyebrow}</p>
-          <h1 className="mt-5 font-serif text-[clamp(3.4rem,7vw,6.3rem)] leading-[.95] font-medium tracking-[-.03em]">
-            {title}
-          </h1>
-          <p className="mt-7 max-w-xl text-lg leading-8 text-white/75">{text}</p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-
-function TreatmentsPage({
-  navigate,
-  treatments,
-  onSelectTreatment,
-}: {
-  navigate: (page: Page) => void;
-  treatments: TreatmentDetail[];
-  onSelectTreatment: (treatment: TreatmentDetail) => void;
-}) {
-  return (
-    <>
-      <PageHero
-        eyebrow="Our treatments"
-        image={treatments[0].image}
-        text="Explore our range of dental treatments, designed to help you maintain a healthy, confident smile."
-        title="Our Dental Treatments"
-      />
-
-      <section className="section-pad">
-        <div className="mx-auto max-w-7xl px-5 lg:px-8">
-
-          <div className="mb-12 max-w-3xl">
-            <p className="eyebrow">Your dental care</p>
-            <h2 className="section-title mt-5">
-              Explore our treatments
-            </h2>
-            <p className="body-copy mt-6">
-              From routine dental care to more advanced procedures,
-              discover the treatments available at Oxford Dental Centre.
-            </p>
-          </div>
-
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            {treatments.map((treatment) => (
-              <article
-                key={treatment.slug}
-                className="group overflow-hidden bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
-              >
-                <div className="h-56 overflow-hidden">
-                  <img
-                    src={treatment.image}
-                    alt={treatment.title}
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                  />
-                </div>
-
-                <div className="p-7">
-                  <p className="eyebrow">{treatment.eyebrow}</p>
-
-                  <h3 className="mt-4 text-xl font-medium text-[#172c32]">
-                    {treatment.title}
-                  </h3>
-
-                  <p className="mt-4 leading-7 text-[#41585c]">
-                    {treatment.subtitle}
-                  </p>
-<button
-  className="button-primary mt-7 w-full"
-  onClick={() => {
-    onSelectTreatment(treatment);
-    navigate("treatment");
-  }}
->
-  View treatment details
-  <Icon name="arrow" size={18} />
-</button>
-                </div>
-              </article>
-            ))}
-          </div>
-
-        </div>
-      </section>
-
-      <CTA navigate={navigate} />
-    </>
-  );
-}
-
-
-
-function TreatmentDetailsPage({
-  navigate,
-  treatment,
-}: {
-  navigate: (page: Page) => void;
-  treatment: TreatmentDetail;
-}) {
-  return (
-    <>
-      <PageHero
-        eyebrow={treatment.eyebrow || "Treatment details"}
-        image={treatment.image}
-        text={treatment.subtitle}
-        title={treatment.title}
-      />
-
-      <section className="section-pad">
-        <div className="mx-auto grid max-w-7xl gap-14 px-5 lg:grid-cols-[1.2fr_.8fr] lg:px-8">
-
-          <div>
-            <p className="eyebrow">{treatment.eyebrow}</p>
-
-            {treatment.heading && (
-              <h2 className="section-title mt-5">
-                {treatment.heading}
-              </h2>
-            )}
-
-            {treatment.intro && (
-              <p className="body-copy mt-7">
-                {treatment.intro}
-              </p>
-            )}
-
-            {treatment.sections.map((section, idx) => (
-              <div className="mt-8 space-y-5" key={idx}>
-
-                {section.title && (
-                  <h3 className="text-lg font-medium text-[#172c32]">
-                    {section.title}
-                  </h3>
-                )}
-
-                {section.checklist && (
-                  <ul className="space-y-3 py-1">
-                    {section.checklist.map((item: string) => (
-                      <li
-                        className="flex items-center gap-3 text-[#41585c]"
-                        key={item}
-                      >
-                        <span className="grid h-5 w-5 shrink-0 place-items-center rounded bg-[#36b34a] text-white">
-                          <Icon name="check" size={13} />
-                        </span>
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                {section.bullets && (
-                  <ul className="list-none space-y-2 text-[#41585c]">
-                    {section.bullets.map((bullet: string, bulletIdx: number) => (
-                      <li key={bulletIdx}>- {bullet}</li>
-                    ))}
-                  </ul>
-                )}
-
-                {section.paragraphs?.map((para: string, pIdx: number) => (
-                  <p className="body-copy" key={pIdx}>
-                    {para}
-                  </p>
-                ))}
-
-              </div>
-            ))}
-          </div>
-
-          <aside className="self-start bg-[#e1ede9] p-8 lg:p-10">
-            <p className="eyebrow">Treatment quick details</p>
-
-            <p className="mt-6 leading-7 text-[#41585c]">
-              {treatment.quickNote}
-            </p>
-
-            <button
-              className="button-primary mt-12 w-full"
-              onClick={() => navigate("contact")}
-            >
-              Ask about treatment
-              <Icon name="arrow" size={18} />
-            </button>
-          </aside>
-
-        </div>
-      </section>
-
-      <CTA navigate={navigate} />
-    </>
-  );
-}
-
-
-function EmergencyPage({ navigate }: { navigate: (page: Page) => void }) {
-  return (
-    <>
-      <PageHero
-        eyebrow="Oxford Dental Centre"
-        image={chairImage}
-        text="Prompt, compassionate emergency dental care for sudden pain, swelling, trauma or dental infection."
-        title="Dental emergencies."
-      />
-      <section className="section-pad">
-        <div className="mx-auto max-w-7xl px-5 lg:px-8">
-          <div className="grid gap-10 lg:grid-cols-[1fr_.72fr]">
-            <div>
-              <p className="eyebrow">What to do in a dental emergency</p>
-              <h2 className="section-title mt-5">We are here when you need us.</h2>
-              <p className="body-copy mt-7">
-                If you are experiencing sudden tooth pain, swelling, trauma or a dental infection,
-                call us immediately. We prioritise emergency dental care to help you get fast and
-                effective relief when you need it most.
-              </p>
-              <div className="mt-10 grid gap-4 sm:grid-cols-3">
-                {["Call the practice", "Explain your symptoms", "See our team promptly"].map(
-                  (step, index) => (
-                    <div className="border border-[#14383d]/15 p-6" key={step}>
-                      <span className="text-xs text-[#588078]">0{index + 1}</span>
-                      <p className="mt-7 font-serif text-2xl">{step}</p>
-                    </div>
-                  ),
-                )}
-              </div>
-            </div>
-            <aside className="bg-[#e4b982] p-8 lg:p-10">
-              <p className="eyebrow">Dental emergency numbers</p>
-              <div className="mt-5 space-y-3">
-                <a
-                  className="block font-serif text-3xl transition hover:opacity-70 sm:text-4xl"
-                  href="tel:+441865493372"
-                >
-                  01865 493372
-                </a>
-                <span className="block text-xs tracking-[.15em] uppercase">or</span>
-                <a
-                  className="block font-serif text-3xl transition hover:opacity-70 sm:text-4xl"
-                  href="tel:+447985716665"
-                >
-                  07985 716665
-                </a>
-              </div>
-              <p className="mt-6 leading-7">
-                If you are experiencing facial swelling that affects breathing, go to A&amp;E or
-                call 999 immediately.
-              </p>
-              <div className="mt-8 border-t border-[#14383d]/20 pt-7">
-                <p className="text-xs tracking-[.14em] uppercase">Same-day emergency care</p>
-                <p className="mt-2 leading-7">
-                  Our experienced team aims to see emergency cases on the same day, so you are not
-                  left waiting in discomfort.
-                </p>
-              </div>
-            </aside>
-          </div>
-          <div className="mt-20 bg-[#e1ede9] p-8 lg:p-14">
-            <p className="eyebrow">Common emergencies that Oxford treats</p>
-            <h2 className="mt-5 max-w-3xl font-serif text-4xl leading-tight md:text-5xl">
-              Fast, effective relief when you need it most.
-            </h2>
-            <div className="mt-10 grid gap-x-12 gap-y-4 md:grid-cols-2">
-              {[
-                "Toothache and dental abscesses",
-                "Broken or chipped teeth",
-                "Lost fillings or crowns",
-                "Gum swelling or bleeding",
-                "Painful wisdom teeth",
-                "Damaged implants or exposed implants",
-                "Broken or loose dentures",
-              ].map((emergency) => (
-                <div
-                  className="flex items-center gap-4 border-b border-[#14383d]/15 py-4"
-                  key={emergency}
-                >
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#9bc8bf]">
-                    <Icon name="check" size={15} />
-                  </span>
-                  <span className="font-medium">{emergency}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-      <CTA navigate={navigate} />
-    </>
-  );
-}
-
-function FeesPage({ navigate }: { navigate: (page: Page) => void }) {
-  function onSelectTreatment(treatment: any) {
-    throw new Error("Function not implemented.");
-  }
-
-  return (
-    <>
-      <PageHero
-        eyebrow="Fees and finances"
-        image={careImage}
-        text="We are open about costs from the start. You will receive a written estimate before treatment begins."
-        title="Clarity at every step."
-      />
-      <section className="section-pad">
-        <div className="mx-auto max-w-7xl px-5 lg:px-8">
-          <div className="mb-20 max-w-4xl">
-            <p className="eyebrow">Transparent dental fees and clear communication</p>
-            <h2 className="section-title mt-5">Know where you stand from the start.</h2>
-            <p className="body-copy mt-7 max-w-4xl">
-              Oxford Dental Centre is dedicated to ensuring dental fee transparency through a clear
-              pricing model. We provide comprehensive treatment plans and straightforward
-              explanations of your care, helping you fully understand the value of your treatment.
-              As costs depend on the complexity of your specific dental needs, we provide a thorough
-              treatment plan and fee estimate immediately after your consultation. Consultation fees
-              are £95 for adults and £65 for children.
-            </p>
-          </div>
-          <div className="grid gap-14 lg:grid-cols-[1.2fr_.8fr]">
-            <div>
-              <p className="eyebrow">Service fees and finances</p>
-              <h2 className="section-title mt-5">A guide to our fees.</h2>
-              <div className="mt-10 border-t border-[#14383d]/20">
-                {fees.map(([service, price]) => (
-                  <div
-                    className="flex items-center justify-between gap-5 border-b border-[#14383d]/15 py-5"
-                    key={service}
-                  >
-                    <span>{service}</span>
-                    <strong>{price}</strong>
-                  </div>
-                ))}
-              </div>
-              <p className="mt-5 text-sm leading-6 text-[#627579]">
-                Fees are a guide and may vary according to clinical need. A full written estimate is
-                always provided.
-              </p>
-            </div>
-            <div>
-              <div className="bg-[#e1ede9] p-8 lg:p-10">
-                <p className="eyebrow">Approved payment information</p>
-                <h3 className="mt-5 font-serif text-3xl">Spread the cost of care.</h3>
-                <p className="mt-5 leading-7 text-[#51676a]">
-                  Flexible finance options are available on selected treatments, subject to status.
-                  Our reception team can explain the options and help you apply.
-                </p>
-               <button
-  className="button-primary mt-7 w-full"
-  onClick={() => {
-    onSelectTreatment(treatments);
-    navigate("treatment");
-  }}
->
-  View treatment details
-  <Icon name="arrow" size={18} />
-</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </>
-  );
-}
-
-function FirstVisitPage({ navigate }: { navigate: (page: Page) => void }) {
-  const cards = [
-    {
-      title: "What to bring with you",
-      text: "A list of current medication, relevant medical details and any questions you would like us to answer.",
-    },
-    {
-      title: "What documents you need",
-      text: "Please complete your medical history form before you arrive. We will send it securely by email.",
-    },
-    {
-      title: "Nervous about the dentist?",
-      text: "Tell us when you book. We will allow extra time, explain each step and move entirely at your pace.",
-    },
-  ];
-  return (
-    <>
-      <PageHero
-        eyebrow="First time at the practice"
-        image={roomImage}
-        text="Your first visit is a chance to get to know us, talk about what matters to you and make a plan together."
-        title="A warm welcome awaits."
-      />
-      <section className="section-pad">
-        <div className="mx-auto max-w-7xl px-5 lg:px-8">
-          <div className="grid gap-5 md:grid-cols-3">
-            {cards.map((card, index) => (
-              <article className="border border-[#14383d]/15 p-8 lg:p-10" key={card.title}>
-                <span className="grid h-11 w-11 place-items-center rounded-full bg-[#9bc8bf] font-semibold">
-                  0{index + 1}
-                </span>
-                <h2 className="mt-8 font-serif text-3xl">{card.title}</h2>
-                <p className="mt-5 leading-7 text-[#53686b]">{card.text}</p>
-              </article>
-            ))}
-          </div>
-          <div className="mt-20 grid items-center gap-14 bg-[#e1ede9] lg:grid-cols-2">
-            <img
-              alt="Our calm and modern dental practice"
-              className="h-full min-h-[430px] w-full object-cover"
-              src={careImage}
-            />
-            <div className="p-8 lg:p-14">
-              <p className="eyebrow">Your first appointment</p>
-              <h2 className="mt-5 font-serif text-4xl">Time to talk. Time to listen.</h2>
-              <p className="mt-6 leading-8 text-[#506569]">
-                We will discuss your dental and medical history, carry out a comprehensive
-                assessment and take any images needed. Most importantly, we will listen to your
-                goals and concerns.
-              </p>
-              <button className="button-primary mt-8" onClick={() => navigate("contact")}>
-                Book your first visit <Icon name="arrow" size={18} />
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-    </>
-  );
-}
-
-function AboutPage({ navigate }: { navigate: (page: Page) => void }) {
-  return (
-    <>
-      <PageHero
-        eyebrow="About the practice"
-        image={clinicImage}
-        text="Independent in spirit, personal in approach and uncompromising about clinical standards."
-        title="Dentistry with heart."
-      />
-      <section className="section-pad">
-        <div className="mx-auto max-w-7xl px-5 lg:px-8">
-          <div className="grid gap-14 lg:grid-cols-2">
-            <div>
-              <p className="eyebrow">Providing exceptional dental care and services</p>
-              <h2 className="section-title mt-5">Built around people, not appointments.</h2>
-            </div>
-            <div>
-              <p className="body-copy">
-                Oxford Dental Centre was created to offer a more personal kind of dentistry—one
-                where clinicians have time to listen, teams know their patients and every decision
-                is made with long-term wellbeing in mind.
-              </p>
-              <p className="body-copy mt-6">
-                We invest in modern technology because it makes care more precise and comfortable,
-                but warmth, trust and excellent communication will always be at the heart of what we
-                do.
-              </p>
-            </div>
-          </div>
-          <div className="mt-20 border border-[#14383d]/10 bg-white px-6 py-10 shadow-[0_20px_60px_rgba(20,56,61,.08)] md:px-10 lg:px-16 lg:py-14">
-            <div className="flex items-center gap-5 md:gap-8">
-              <span className="h-px flex-1 bg-[#74bfd1]/70" />
-              <h3 className="text-center text-xl font-medium tracking-[.05em] text-[#248caf] uppercase md:text-3xl">
-                Meet the principal dentist
-              </h3>
-              <span className="h-px flex-1 bg-[#74bfd1]/70" />
-            </div>
-            <div className="mt-12 grid items-start gap-10 lg:grid-cols-[330px_1fr] lg:gap-14">
-              <div className="bg-[#eef4f2]">
-                <img
-                  alt="Dr. Leonard Bowora, principal dentist at Oxford Dental Centre"
-                  className="aspect-[.74] w-full object-cover object-top"
-                  src="/dr-leonard-bowora.png"
-                />
-              </div>
-              <div>
-                <h4 className="font-serif text-4xl text-[#172c32]">Dr. Leonard Bowora</h4>
-                <p className="mt-5 max-w-3xl text-sm leading-7 text-[#52676a] italic">
-                  MSc (Oral Surgery), BChD, DCR(T), PDD (US), DUI (Implantology) – Lille, France,
-                  Assoc. Fellow (AAID, USA)
-                </p>
-                <p className="mt-2 text-sm font-semibold text-[#29464b]">
-                  Dental surgeon / Implant, Cosmetic &amp; General Dentistry
-                </p>
-                <p className="mt-1 text-sm font-medium text-[#52676a]">GDC Number 75199</p>
-                <p className="mt-8 max-w-3xl leading-8 text-[#42595d] italic">
-                  With more than 30 years of experience, Dr. Leonard Bowora is a highly respected
-                  dental surgeon known for his warm approach, meticulous care, and advanced
-                  expertise in Oral Surgery, Dental Implants, Cosmetic Dentistry, Endodontics, and
-                  Conscious Sedation. He believes that every smile is unique and is dedicated to
-                  providing personalised care tailored to each patient’s needs and comfort.
-                </p>
-                <div className="mt-10 border-t border-[#14383d]/10 pt-9">
-                  <h5 className="font-serif text-3xl text-[#172c32]">Skills and Experience</h5>
-                  <div className="mt-6 space-y-6 leading-8 text-[#52676a]">
-                    <p>
-                      Dr Bowora began his healthcare career in 1987, earning a Diploma in
-                      Radiotherapy from the College of Radiographers in London. He went on to
-                      complete his Dentistry degree in Cape Town in 1994 and moved to the UK in
-                      1998, where he has been committed to delivering high-quality dental care ever
-                      since.
-                    </p>
-                    <p>
-                      His passion for excellence is reflected in his extensive training and
-                      qualifications. He achieved Certification in Dental Implantology from the
-                      renowned Hilt Tatum Institute in 2002 and attended a year-long Conscious
-                      Sedation programme at the University of Newcastle in 2003. That same year, he
-                      graduated Cum Laude with a Postgraduate Diploma in Clinical Dentistry.
-                    </p>
-                    <p>
-                      Continuing to expand his knowledge, he completed a Postgraduate Residency in
-                      Dental Implantology at the Medical and Dental University of Lille 2 in France
-                      in 2010 and has recently been awarded a Master’s degree in Oral Surgery (MSc).
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <article className="mt-12 border-t border-[#14383d]/10 pt-10 lg:px-2">
-              <h4 className="font-serif text-4xl text-[#172c32]">More about Dr Bowora</h4>
-              <div className="mt-7 max-w-5xl space-y-5 leading-8 text-[#52676a]">
-                <p>
-                  In 2011, Dr Bowora became an Associate Fellow of the prestigious American Academy
-                  of Implant Dentistry and is a member of the Alabama Implant Study Group in the
-                  USA.
-                </p>
-                <p>
-                  His experience extends to managing complex Oral and Maxillofacial cases, including
-                  impacted teeth and advanced extractions—often performed under conscious sedation.
-                </p>
-                <p>
-                  Outside the clinic, Dr Bowora enjoys spending time outdoors. He is passionate
-                  about farming and loves being with his family at their allotment, where he finds
-                  joy in nurturing both plants and cherished family moments.
-                </p>
-              </div>
-              <button className="button-primary mt-9" onClick={() => navigate("contact")}>
-                Book an appointment <Icon name="arrow" size={18} />
-              </button>
-            </article>
-          </div>
-        </div>
-      </section>
-    </>
-  );
-}
-
-function ContactPage({
-  setAppointments,
-}: {
-  setAppointments: React.Dispatch<React.SetStateAction<AdminAppointment[]>>;
-}) {
-  const [sent, setSent] = useState(false);
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const newAppointment: AdminAppointment = {
-      id: `REQ-${Date.now().toString().slice(-6)}`,
-      name: String(data.get("name") ?? ""),
-      email: String(data.get("email") ?? ""),
-      phone: String(data.get("phone") ?? ""),
-      treatment: String(data.get("treatment") ?? ""),
-      date: String(data.get("date") ?? ""),
-      time: String(data.get("time") ?? ""),
-      status: "pending",
-      approved: false,
-    };
-
-    setAppointments((items) => [newAppointment, ...items]);
-    setSent(true);
-  };
-  return (
-    <>
-      <PageHero
-        eyebrow="Contact and appointments"
-        image={roomImage}
-        text="Whether you are ready to book or simply have a question, our friendly reception team is here to help."
-        title="Let’s start a conversation."
-      />
-      <section className="section-pad">
-        <div className="mx-auto grid max-w-7xl gap-14 px-5 lg:grid-cols-[1.15fr_.85fr] lg:px-8">
-          <div>
-            <p className="eyebrow">Request an appointment</p>
-            <h2 className="mt-5 font-serif text-5xl">How can we help?</h2>
-            {sent ? (
-              <div className="mt-10 bg-[#e1ede9] p-10">
-                <span className="grid h-12 w-12 place-items-center rounded-full bg-[#9bc8bf]">
-                  <Icon name="check" />
-                </span>
-                <h3 className="mt-6 font-serif text-3xl">Thank you for getting in touch.</h3>
-                <p className="mt-4 leading-7 text-[#52676a]">
-                  Your request has been added to the admin team’s pending appointments. The
-                  reception team would contact you shortly to confirm the details.
-                </p>
-                <button className="text-link mt-6" onClick={() => setSent(false)}>
-                  Send another message
-                </button>
-              </div>
-            ) : (
-              <form className="mt-10 grid gap-5 sm:grid-cols-2" onSubmit={submit}>
-                <Field label="Patient name" name="name" placeholder="Your full name" required />
-                <Field
-                  label="Email address"
-                  name="email"
-                  placeholder="you@example.com"
-                  required
-                  type="email"
-                />
-                <Field
-                  label="Contact number"
-                  name="phone"
-                  placeholder="Your phone number"
-                  required
-                  type="tel"
-                />
-                <Field label="Appointment date" name="date" required type="date" />
-                <Field label="Preferred time" name="time" required type="time" />
-                <label className="sm:col-span-2">
-                  <span className="field-label">How would you like us to help?</span>
-                  <select className="field-input" defaultValue="" name="treatment" required>
-                    <option disabled value="">
-                      Choose an option
-                    </option>
-                    <option>New patient examination</option>
-                    <option>Routine appointment</option>
-                    <option>Dental emergencies</option>
-                    <option>Dentures</option>
-                    <option>Root Canal</option>
-                    <option>Orthodontic treatment</option>
-                    <option>Dental implants</option>
-                    <option>Oral and Teeth Extractions</option>
-                    <option>Wisdom teeth removal</option>
-                    <option>Other treatment enquiry</option>
-                  </select>
-                </label>
-                <label className="sm:col-span-2">
-                  <span className="field-label">Message</span>
-                  <textarea
-                    className="field-input min-h-36 resize-y"
-                    name="message"
-                    placeholder="Tell us a little more..."
-                  />
-                </label>
-                <div className="flex flex-wrap gap-3 sm:col-span-2">
-                  <button className="button-primary" type="submit">
-                    Send enquiry <Icon name="arrow" size={18} />
-                  </button>
-                  <button className="button-secondary" type="reset">
-                    Clear
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-          <aside>
-            <div className="bg-[#14383d] p-8 text-white lg:p-10">
-              <p className="eyebrow text-[#9bc8bf]">Contact information</p>
-              <div className="mt-8 space-y-7">
-                <ContactLine icon="phone" label="Telephone" value="+44 1865 493372" />
-                <ContactLine icon="phone" label="Emergency contact" value="+44 7985 716665" />
-                <ContactLine icon="pin" label="Find us" value="162 Banbury Road, Oxford OX2 7BT" />
-                <ContactLine
-                  icon="clock"
-                  label="Working hours"
-                  value="Monday–Friday, 09:00–17:00"
-                />
-                <div className="border-b border-white/15 pb-7">
-                  <p className="text-xs tracking-[.14em] text-white/50 uppercase">Email</p>
-                  <a
-                    className="mt-2 block break-words leading-7 transition hover:text-[#9bc8bf]"
-                    href="mailto:info@oxforddentalcentre.co.uk"
-                  >
-                    info@oxforddentalcentre.co.uk
-                  </a>
-                </div>
-              </div>
-            </div>
-            <div className="map-pattern grid min-h-[300px] place-items-center p-8 text-center">
-              <div className="rounded-full bg-[#f7f7f2] p-5 shadow-lg">
-                <Icon name="pin" size={30} />
-              </div>
-            </div>
-          </aside>
-        </div>
-      </section>
-    </>
-  );
-}
-
-function Field({
-  label,
-  ...props
-}: { label: string } & React.InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <label>
-      <span className="field-label">{label}</span>
-      <input className="field-input" {...props} />
-    </label>
-  );
-}
-
-function ContactLine({
-  icon,
-  label,
-  value,
-}: {
-  icon: "phone" | "pin" | "clock";
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="flex gap-4 border-b border-white/15 pb-7">
-      <Icon className="mt-1 text-[#9bc8bf]" name={icon} />
-      <div>
-        <p className="text-xs tracking-[.14em] text-white/50 uppercase">{label}</p>
-        <p className="mt-2 leading-7">{value}</p>
+function SiteHeader({ route }: { route: string }) {
+  const [open, setOpen] = useState(false)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const isHome = route === '/'
+  return <header className={isHome ? 'bg-page' : 'bg-[#fefcf6]'}>
+    <div className="bg-navy text-white">
+      <div className={`${wrap} flex min-h-[34px] items-center justify-between gap-4 font-inter-medium text-[12px] font-medium lg:min-h-[38px]`}>
+        <span className="hidden md:block">INDEPENDENT DENTAL CARE IN THE HEART OF OXFORD</span>
+        <div className="flex flex-wrap items-center gap-x-4"><a href={tel} className="hover:underline"><span className="md:hidden">OXFORD · </span>{phone}</a><span className="hidden md:inline">·&emsp; 162 BANBURY ROAD, OXFORD</span></div>
       </div>
     </div>
-  );
-}
-
-function CTA({ navigate }: { navigate: (page: Page) => void }) {
-  return (
-    <section className="bg-[#e4b982] py-20">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-8 px-5 lg:px-8">
-        <div>
-          <p className="eyebrow">Ready when you are</p>
-          <h2 className="mt-4 max-w-2xl font-serif text-4xl md:text-5xl">
-            Let’s take care of your smile.
-          </h2>
-        </div>
-        <button className="button-primary" onClick={() => navigate("contact")}>
-          Book an appointment <Icon name="arrow" size={18} />
+    <div className={`border-b ${isHome ? 'border-[#dae4ec]' : 'border-gold'}`}>
+      <div className={`${wrap} flex min-h-[78px] items-center justify-between gap-5 xl:min-h-[111px]`}>
+        <Wordmark />
+        <nav aria-label="Main navigation" className="hidden items-center gap-4 lg:flex xl:gap-7">
+          {pages.map(([to, label]) => <a key={to} href={href(to)} aria-current={route === to || route.startsWith(`${to}/`) ? 'page' : undefined} className="flex min-h-11 items-center whitespace-nowrap font-inter-medium text-[12px] font-medium hover:underline aria-[current=page]:underline underline-offset-4">{label}</a>)}
+        </nav>
+        <ButtonLink pill className="hidden min-w-[170px] font-inter-medium font-medium lg:inline-flex xl:min-w-[246px]" />
+        <button ref={menuButton} type="button" aria-expanded={open} aria-controls="mobile-navigation" aria-label={open ? 'Close navigation' : 'Open navigation'} className="grid size-11 place-items-center rounded-lg border border-edge text-[22px] lg:hidden" onClick={() => setOpen(!open)}>
+          <span aria-hidden style={{ fontFamily: "'Inter:Regular', 'Noto Sans Math:Regular', 'Noto Sans Symbols2:Regular', 'Noto Sans Symbols:Regular', 'Noto Sans:Regular', sans-serif" }}>{open ? '×' : '☰'}</span>
         </button>
       </div>
-    </section>
-  );
+      {open && <nav id="mobile-navigation" aria-label="Mobile navigation" className={`${wrap} grid grid-cols-2 gap-x-4 border-t border-edge pb-4 lg:hidden`} onKeyDown={event => { if (event.key === 'Escape') { setOpen(false); menuButton.current?.focus() } }}>
+        {[['/', 'Home'], ...pages].map(([to, label]) => <a key={to} href={href(to)} onClick={() => setOpen(false)} aria-current={route === to ? 'page' : undefined} className="flex min-h-11 items-center text-sm aria-[current=page]:underline">{label}</a>)}
+        <a href={href(bookPath)} onClick={() => setOpen(false)} className={`${action} col-span-2 mt-2 rounded-full`}>Book an appointment</a>
+      </nav>}
+    </div>
+  </header>
 }
 
-function Footer({ navigate }: { navigate: (page: Page) => void }) {
-  return (
-    <footer>
-      <section className="bg-white px-5 py-14 text-[#14383d] sm:py-16">
-        <div className="mx-auto max-w-5xl">
-          <p className="text-center font-serif text-2xl sm:text-3xl">Proudly associated with</p>
-          <div className="mt-10 grid items-center justify-items-center gap-9 sm:grid-cols-3 sm:gap-12">
-            <img
-              alt="Invisalign Provider"
-              className="h-auto w-[245px] max-w-full"
-              src={invisalignLogo}
-            />
-            <img
-              alt="American Academy of Implant Dentistry"
-              className="h-auto w-[135px] max-w-full"
-              src={aaidLogo}
-            />
-            <img alt="Smilelign" className="h-auto w-[185px] max-w-full" src={smilelignLogo} />
-          </div>
+function Footer() {
+  return <footer className="border border-gold bg-navy text-white">
+    <div className={`${wrap} grid gap-4 py-7 md:grid-cols-[.8fr_1.2fr] md:gap-10 md:py-8`}>
+      <div>
+        <div className="mb-4 h-[3px] w-[52px] bg-gold" />
+        <a href={href('/')} className="font-heading text-[26px] leading-tight font-semibold uppercase">{clinic}</a>
+        <address className="mt-4 not-italic text-[14px] leading-6 text-[#dce7ee]">{address}<br /><a href={tel} className="hover:underline">{phone}</a><br /><a href={emergencyTel} className="hover:underline">Emergency: {urgent}</a></address>
+      </div>
+      <div className="md:pt-5">
+        <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-3 font-copy-bold text-[12px] font-bold uppercase">
+          {[['/', 'Home'], ...pages].map(([to, label]) => <a key={to} href={href(to)} className="inline-flex min-h-11 items-center hover:underline">{label}</a>)}
+        </nav>
+        <a href={href(bookPath)} className="inline-flex min-h-11 items-center font-copy-bold text-[13px] font-bold uppercase text-[#e5bc77] hover:underline">Book an appointment</a>
+        <p className="mt-2 text-[13px] text-[#dce7ee]">© {clinic}</p>
+      </div>
+    </div>
+  </footer>
+}
+
+function Eyebrow({ children, inter = false }: { children: ReactNode; inter?: boolean }) {
+  return <p className={`text-[13px] uppercase text-bronze ${inter ? 'font-inter-semibold font-semibold' : 'font-copy-bold font-bold'}`}>{children}</p>
+}
+
+function SplitSection({ eyebrow, heading, children, className = '' }: { eyebrow: string; heading: ReactNode; children: ReactNode; className?: string }) {
+  return <section className={className}>
+    <div className={`${wrap} grid gap-5 py-14 md:grid-cols-[1.15fr_1fr] md:gap-14 md:py-[clamp(70px,6vw,90px)]`}>
+      <div><Eyebrow inter>{eyebrow}</Eyebrow><h2 className={`${homeHeading} mt-5`}>{heading}</h2></div>
+      <div className="md:pt-12">{children}</div>
+    </div>
+  </section>
+}
+
+function Profile({ standalone = false }: { standalone?: boolean }) {
+  if (standalone) return <div className="bg-sand">
+    <section className="border-b border-edge bg-cream">
+      <div className={`${wrap} grid gap-6 py-14 md:grid-cols-[1.1fr_.9fr] md:items-end md:gap-16 md:py-20`}>
+        <div>
+          <Eyebrow inter>About Oxford Dental Centre</Eyebrow>
+          <h1 className={`${homeHeading} mt-6 max-w-[760px]`}>Providing Exceptional Dental Care and Services</h1>
         </div>
-      </section>
-      <div className="bg-[#0c292e] text-white">
-        <div className="mx-auto grid max-w-5xl gap-12 px-5 py-16 md:grid-cols-3 lg:px-8">
-          <div>
-            <p className="footer-heading">Explore</p>
-            <div className="mt-5 grid gap-3 text-sm text-white/65">
-              {navItems.slice(1).map((item) => (
-                <button
-                  className="w-fit transition hover:text-white"
-                  key={item.page}
-                  onClick={() => navigate(item.page)}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <p className="footer-heading">Working hours</p>
-            <div className="mt-5 space-y-3 text-sm text-white/65">
-              <p className="flex justify-between">
-                <span>Mon</span>
-                <span>09:00–17:00</span>
-              </p>
-              <p className="flex justify-between">
-                <span>Tue</span>
-                <span>09:00–17:00</span>
-              </p>
-              <p className="flex justify-between">
-                <span>Wed</span>
-                <span>09:00–17:00</span>
-              </p>
-              <p className="flex justify-between">
-                <span>Thu</span>
-                <span>09:00–17:00</span>
-              </p>
-              <p className="flex justify-between">
-                <span>Fri</span>
-                <span>09:00–17:00</span>
-              </p>
-              <p className="flex justify-between">
-                <span>Sat</span>
-                <span>Closed</span>
-              </p>
-              <p className="flex justify-between">
-                <span>Sun</span>
-                <span>Closed</span>
-              </p>
-            </div>
-          </div>
-          <div>
-            <p className="footer-heading">Contact</p>
-            <div className="mt-5 space-y-3 text-sm leading-6 text-white/65">
-              <p>
-                162 Banbury Road
-                <br />
-                Oxford OX2 7BT
-              </p>
-              <a className="block transition hover:text-white" href="tel:+441865493372">
-                +44 1865 493372
-              </a>
-              <a
-                className="block transition hover:text-white"
-                href="mailto:info@oxforddentalcentre.co.uk"
-              >
-                info@oxforddentalcentre.co.uk
-              </a>
-              <a className="block transition hover:text-white" href="tel:+447985716665">
-                Emergency: +44 7985 716665
-              </a>
-            </div>
-          </div>
-        </div>
-        <div className="border-t border-white/10 px-5 py-6 text-center text-[11px] tracking-[.1em] text-white/40 uppercase">
-          © 2025 Oxford Dental Centre · Website concept
+        <div className="space-y-4">
+          <p className={paragraph}>At Oxford Dental Centre, we are a caring, modern family dental clinic located in the heart of Oxford. Since 2004, we have been providing high-quality dentistry with exceptional continuity of care and service to our local community. We are proud to have built a reputation for excellence, with many new patients choosing us based on personal recommendations.</p>
+          <p className={paragraph}>We believe in delivering personalised care, tailoring our services to meet each patient’s unique needs. Our goal is to ensure that everyone receives the highest standard of treatment in a warm, welcoming environment.</p>
         </div>
       </div>
-    </footer>
-  );
+    </section>
+    <section className={`${wrap} py-14 md:py-20`}>
+      <div className="grid gap-9 md:grid-cols-[.82fr_1.18fr] md:items-start md:gap-16">
+        <div className="mx-auto w-full max-w-[430px] md:sticky md:top-8">
+          <div className="overflow-hidden rounded-[22px] border border-gold bg-[#e6ecef] shadow-panel">
+            <img src={`${import.meta.env.BASE_URL}assets/dr-leonard-bowora.webp`} alt="Dr Leonard Bowora, Principal Dentist at Oxford Dental Centre" className="block aspect-[4/5] w-full object-cover object-center" />
+          </div>
+          <div className="mt-5 border-l-[3px] border-gold pl-5">
+            <p className="font-heading text-[26px] font-semibold">Dr. Leonard Bowora</p>
+            <p className="mt-2 text-[13px] leading-6 text-body">Principal Dentist · Dental Surgeon</p>
+            <p className="mt-3 text-[13px] leading-6 text-body">MSc (Oral Surgery), BChD, DCR(T), PDD (US), DUI (Implantology) – Lille, France</p>
+            <p className="mt-1 text-[13px] leading-6 text-body">Associate Fellow (AAID, USA) · GDC Number 75199</p>
+          </div>
+        </div>
+        <div className="min-w-0">
+          <Eyebrow inter>Meet the principal dentist</Eyebrow>
+          <h2 className={`${subhead} mt-4`}>Dr. Leonard Bowora</h2>
+          <p className="mt-5 text-[15px] font-semibold leading-7 text-navy">Dental surgeon / Implant, Cosmetic &amp; General Dentistry</p>
+          <p className={`${paragraph} mt-4`}>With more than 30yrs of experience, Dr. Leonard Bowora is a highly respected Dental surgeon known for his warm approach, meticulous care, and advanced expertise in Oral Surgery, Dental Implants, Cosmetic Dentistry, Endodontics, and Conscious sedation. He believes that every smile is unique – and is dedicated to providing personalised care tailored to each patient’s needs and comfort.</p>
+
+          <div className="mt-10 border-t border-edge pt-8">
+            <h3 className="font-heading text-[27px] font-semibold">Skills and Experience</h3>
+            <div className="mt-4 space-y-4">
+              <p className={paragraph}>Dr Bowora began his healthcare career in 1987, earning a Diploma in Radiotherapy from the College of Radiographers in London. He went on to complete his Dentistry degree in Cape Town in 1994 and moved to the UK in 1998, where he has been committed to delivering high-quality dental care ever since.</p>
+              <p className={paragraph}>His passion for excellence is reflected in his extensive training and qualifications. He achieved Certification in dental Implantology from the renowned Hilt Tatum Institute in 2002 and attended a year-long Conscious Sedation programme at the University of Newcastle in 2003. That same year, he graduated Cum Laude with a Postgraduate Diploma in Clinical Dentistry. Continuing to expand his knowledge, he completed a Postgraduate Residency in Dental Implantology at the Medical and Dental University of Lille 2 in France in 2010 and has recently been awarded a Master’s degree in Oral Surgery (MSc).</p>
+            </div>
+          </div>
+
+          <div className="mt-10 border-t border-edge pt-8">
+            <h3 className="font-heading text-[27px] font-semibold">More about Dr Bowora</h3>
+            <div className="mt-4 space-y-4">
+              <p className={paragraph}>In 2011, Dr Bowora became an Associate Fellow of the prestigious American Academy of Implant Dentistry and is a member of the Alabama Implant Study Group in the USA.</p>
+              <p className={paragraph}>His experience extends to managing complex Oral and Maxillofacial cases, including impacted teeth and advanced extractions – often performed under conscious sedation.</p>
+              <p className={paragraph}>Outside the clinic, Dr Bowora enjoys spending time outdoors. He is passionate about farming and loves being with his family at their allotment, where he finds joy in naturing both plants and cherished family moments.</p>
+            </div>
+          </div>
+          <ButtonLink className="mt-9" />
+        </div>
+      </div>
+    </section>
+  </div>
+
+  return <section className="bg-sand">
+    <div className={`${wrap} grid gap-8 py-14 md:grid-cols-[.9fr_1fr] md:items-center md:gap-[12%] md:py-[72px]`}>
+      <Photo image="a357395d61a2474d" alt="A dentist explaining a dental model during a consultation" className="order-2 aspect-[4/3] w-full rounded-[18px] md:order-first md:aspect-[.94] md:w-[88%]" />
+      <div>
+        <Eyebrow inter>Meet your dentist</Eyebrow>
+        <h2 className={`${homeHeading} mt-6`}><span className="md:hidden">Dr Leonard Bowora</span><span className="hidden md:inline">Meet Dr Leonard<br />Bowora.</span></h2>
+        <p className="mt-5 font-inter-medium text-[16px] font-medium">Principal Dentist · Dental Surgeon</p>
+        <p className={`${paragraph} mt-5`}>Dr Bowora brings more than 30 years of experience, with clinical interests spanning oral surgery, dental implants, cosmetic dentistry, endodontics and general dentistry.</p>
+        <p className="mt-8 text-[14px]">MSc (Oral Surgery) · BChD · DCR(T) · PDD (US)<br />DUI (Implantology), Lille, France · Associate Fellow, AAID</p>
+        <TextLink to="/about" className="mt-3">MEET OUR DENTIST <span aria-hidden>→</span></TextLink>
+      </div>
+    </div>
+  </section>
+}
+function Home() {
+  return <div className="font-inter">
+    <section className="bg-cream">
+      <div className={`${wrap} grid items-start gap-8 pt-11 pb-7 md:grid-cols-[1.17fr_1fr] md:gap-[2%] md:pt-[clamp(32px,2.8vw,40px)] md:pb-[clamp(42px,4.2vw,60px)]`}>
+        <div className="md:pt-[clamp(28px,3.6vw,52px)]">
+          <Eyebrow inter>Personalised dental care · Oxford</Eyebrow>
+          <h1 className="mt-6 font-display text-[clamp(42px,10vw,48px)] leading-[1] md:mt-8 md:text-[clamp(43px,5.14vw,74px)]">A more thoughtful<br className="hidden xl:block" /> approach to your smile.</h1>
+          <p className="mt-7 max-w-[540px] text-[16px] leading-[1.55] text-body md:mt-9 md:text-[20px]">Experienced, personalised dentistry in a welcoming Oxford practice. Clear advice, careful treatment and a team that takes time to listen.</p>
+          <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 md:mt-9">
+            <ButtonLink pill className="min-w-[220px] justify-start font-inter-medium font-medium xl:min-w-[238px]" />
+            <TextLink to={treatmentPath} className="hidden sm:inline-flex">EXPLORE OUR TREATMENTS <span aria-hidden>→</span></TextLink>
+          </div>
+        </div>
+        <Photo image="cb77bb7cf4353cc8" alt="A conversation at Oxford Dental Centre" className="hidden aspect-[560/620] w-full rounded-[24px] md:block" />
+        <Photo image="cb77bb7cf4353cc8" alt="A welcoming patient consultation in a dental practice" className="aspect-[354/300] w-full rounded-[20px] md:hidden" />
+      </div>
+    </section>
+    <div className="bg-navy text-white">
+      <div className={`${wrap} py-8 md:hidden`}><p className="font-inter-semibold text-[12px] font-semibold text-[#e5bc77]">PERSONALISED CARE</p><p className="mt-4 font-display text-[22px]">Experienced clinical expertise · Oxford</p></div>
+      <div className={`${wrap} hidden min-h-[128px] grid-cols-3 items-center divide-x divide-[#446078] md:grid`}>
+        {[['PERSONALISED', 'Care tailored to you'], ['EXPERIENCED', 'Established clinical expertise'], ['IN OXFORD', '162 Banbury Road']].map(([tag, label]) => <div key={tag} className="px-[clamp(22px,4vw,64px)]"><p className="font-inter-semibold text-[12px] font-semibold text-[#e5bc77]">{tag}</p><p className="mt-3 font-display text-[18px]">{label}</p></div>)}
+      </div>
+    </div>
+    <SplitSection eyebrow="Welcome to Oxford Dental Centre" heading={<><span className="md:hidden">Dentistry built around you.</span><span className="hidden md:inline">Dentistry built around<br />you, not the other way around.</span></>} className="bg-sand md:min-h-[400px] xl:min-h-[480px]">
+      <p className="max-w-[510px] text-[16px] leading-[1.6] text-body md:text-[18px]">At Oxford Dental Centre, we believe good dentistry begins with listening. We take time to understand your needs, explain your options and help you make informed decisions about your oral health.</p>
+      <TextLink to="/about" className="mt-7 md:mt-12">A PERSONAL, CONSIDERED APPROACH <span aria-hidden>→</span></TextLink>
+    </SplitSection>
+    <section className="bg-sand md:bg-mist">
+      <div className={`${wrap} py-14 md:pt-[72px] md:pb-10`}>
+        <Eyebrow inter>Our treatments</Eyebrow>
+        <h2 className={`${homeHeading} mt-5`}>Thoughtful care for every smile.</h2>
+        <p className="mt-3 hidden text-body md:block">Explore the care and treatment options available at our Oxford practice.</p>
+        <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:mt-14 lg:grid-cols-4 lg:gap-7">
+          {featured.map(([index, category, name, description], number) => <a key={name} href={href(serviceHref(treatments[index][0]))} className={`flex flex-col rounded-r-xl border-l-4 border-gold px-5 py-5 hover:shadow-panel md:min-h-[318px] md:rounded-b-[18px] md:rounded-t-none md:border-t-4 md:border-l-0 md:shadow-panel ${number % 2 ? 'bg-white md:bg-[#f5f8fa]' : 'bg-paper'}`}>
+            <span className="hidden font-inter-semibold text-[12px] font-semibold text-bronze md:block">0{number + 1}</span>
+            <span className="mt-7 hidden font-inter-semibold text-[12px] font-semibold uppercase md:block">{category}</span>
+            <h3 className="font-heading text-[20px] leading-none font-semibold uppercase md:mt-6 md:min-h-[48px] md:text-[26px]">{name}</h3>
+            <p className="mt-2 text-[14px] leading-snug text-body md:text-[15px]">{description}</p>
+            <span className="mt-auto hidden pt-5 font-inter-semibold text-[12px] font-semibold md:block">DISCOVER MORE <span aria-hidden>→</span></span>
+          </a>)}
+        </div>
+        <TextLink to={treatmentPath} className="mt-4">View all treatments <span aria-hidden>→</span></TextLink>
+      </div>
+    </section>
+    <Profile />
+    <SplitSection eyebrow="Your first visit" heading={<>Feel informed,<br />comfortable and cared for.</>} className="bg-mist">
+      <p className="max-w-[490px] text-[18px] leading-[1.5]">Whether you are new to the practice or returning for care, our team will help you understand what to expect and how to take the next step.</p>
+      <TextLink to={visitPath} className="mt-7 rounded-full bg-page px-4">WHAT TO EXPECT AT YOUR FIRST VISIT</TextLink>
+    </SplitSection>
+    <SplitSection eyebrow="Let's talk about your dental care" heading={<>Your next step starts<br />with a conversation.</>} className="bg-sand">
+      <p className="max-w-[480px] text-[17px] text-body">Call our friendly team or get in touch to arrange an appointment.</p>
+      <ButtonLink to={tel} pill className="mt-6 min-w-[238px] justify-start">CALL {phone}</ButtonLink>
+    </SplitSection>
+  </div>
 }
 
-export default App;
+function PageHero({ eyebrow, heading, description, image, compact = false, mobileHide = false, children, className = '' }: { eyebrow: ReactNode; heading: string; description: ReactNode; image?: string; compact?: boolean; mobileHide?: boolean; children?: ReactNode; className?: string }) {
+  return <section className={`bg-[#f5f0e7] ${className}`}>
+    <div className={`${wrap} grid items-center gap-8 py-12 md:grid-cols-[minmax(0,1fr)_25%] md:gap-[7%] ${compact ? 'md:min-h-[360px] md:py-14' : 'md:min-h-[470px] md:py-[72px]'}`}>
+      <div><Eyebrow>{eyebrow}</Eyebrow><h1 className={`${title} mt-6 md:mt-9`}>{heading}</h1><p className={`max-w-[810px] text-[16px] leading-[1.32] text-body md:text-[20px] ${compact ? 'mt-6 md:mt-9' : 'mt-8 md:mt-[66px]'}`}>{description}</p>{children}</div>
+      {image && <Photo image={image} className={`${mobileHide ? 'hidden md:block' : ''} aspect-[31/25] w-full rounded-[18px]`} />}
+    </div>
+  </section>
+}
+
+function Treatments() {
+  return <>
+    <PageHero eyebrow={<><span className="md:hidden">Dental treatments</span><span className="hidden md:inline">Dental treatments · Oxford</span></>} heading="Care for every chapter of your smile." description={<>Explore our range of general, restorative and specialist dental treatments.<span className="hidden md:inline"> We will discuss your options and explain what is right for your needs.</span></>} image="01c3602f4ff98d38" mobileHide />
+    <section className={`${wrap} pt-6 pb-16 md:pt-0 md:pb-24`}>
+      <div className="hidden md:block"><Eyebrow>Our treatments</Eyebrow></div>
+      <h2 className={`${subhead} md:mt-5`}><span className="md:hidden">Explore the details</span><span className="hidden md:inline">Comprehensive dental care</span></h2>
+      <div className="mt-9 grid gap-5 sm:grid-cols-2 md:mt-24 lg:mt-[clamp(105px,13vw,195px)] lg:grid-cols-3 lg:gap-x-9 lg:gap-y-8">
+        {treatments.map(([slug, name, description, image], index) => <article key={slug} className={`${panel} flex min-h-[220px] flex-col p-4 md:min-h-[280px] lg:min-h-[300px] ${index < 6 && index % 2 ? 'bg-[#f0f5f8]' : ''} ${index >= 6 ? 'shadow-none' : ''}`}>
+          <Photo image={image} className={`aspect-[3.33] rounded-[12px] border ${index < 6 ? 'border-gold' : 'border-edge'}`} />
+          <div className="flex grow flex-col px-2 pt-3.5">
+            {index >= 6 && <div className="mb-2 h-[3px] w-[46px] bg-gold" />}
+            <h3 className="font-heading text-[25px] leading-[1.05] font-semibold lg:text-[28px]"><a href={href(serviceHref(slug))} className="hover:underline">{name}</a></h3>
+            <p className="mt-2 text-[15px] leading-snug text-body">{description}</p>
+            <div className="mt-auto pt-3"><ButtonLink to={serviceHref(slug)} pill className="px-3" >Discover more {index < 6 && <span aria-hidden>→</span>}</ButtonLink></div>
+          </div>
+        </article>)}
+      </div>
+      <ButtonLink className="mt-10 min-w-[220px] justify-start md:min-w-[270px]" />
+      <p className="mt-5 text-[14px] text-body"><span className="md:hidden">{clinic} · {address}</span><span className="hidden md:inline">IMAGE PLACEHOLDER — use approved practice photography</span></p>
+    </section>
+  </>
+}
+
+const generalIntro = 'Tooth-coloured fillings restore damaged teeth while keeping your smile looking natural. At Oxford Dental Centre, modern filling materials blend with the shade of your teeth, so your dental work is discreet and your smile remains confident.'
+
+function Detail({ treatment }: { treatment: typeof treatments[number] }) {
+  const [slug, name, copy, image] = treatment
+  const general = slug === 'general-dentistry'
+  return <>
+    <PageHero eyebrow={`${clinic} · ${name}`} heading={name} description={general ? generalIntro : copy} image={image} compact>
+      <nav aria-label="Breadcrumb" className="mt-6 flex flex-wrap items-center gap-2 font-inter-medium text-[12px] font-medium uppercase md:mt-10"><a className="inline-flex min-h-11 items-center hover:underline" href={href('/')}>Home</a><span>/</span><a className="inline-flex min-h-11 items-center hover:underline" href={href(treatmentPath)}>Treatments</a><span>/</span><span aria-current="page">{name}</span></nav>
+    </PageHero>
+    <div className={`${wrap} space-y-8 py-12 md:space-y-12 md:py-[68px]`}>
+      <article className={`${panel} grid gap-6 p-6 md:min-h-[210px] md:grid-cols-[22%_1fr] md:items-center md:gap-9 md:px-7`}>
+        <Photo image={image} className="aspect-[2] rounded-[14px]" />
+        <div><h2 className="font-heading text-[30px] leading-tight font-semibold">{general ? 'Tooth-coloured fillings' : name}</h2><p className="mt-2 text-[15px] leading-[1.4] text-[#364751]">{general ? 'Unlike traditional grey amalgam fillings, tooth-coloured materials blend seamlessly with natural teeth. They are designed to restore the tooth’s appearance and function while preserving a natural-looking smile. Our team uses modern techniques and takes care to keep you comfortable throughout treatment.' : copy}</p></div>
+      </article>
+      <article className={`${panel} min-h-[175px] bg-[#f0f5f8] p-7 md:min-h-[220px]`}>
+        <GoldLine /><h2 className="font-heading text-[30px] leading-tight font-semibold">{general ? 'Comfortable, personalised general care' : 'Personalised dental care'}</h2>
+        <p className="mt-2 max-w-[1100px] text-[15px] leading-[1.4] text-[#364751]">{general ? 'We aim to provide natural-looking results in a relaxed atmosphere. Treatment is planned to restore the tooth without compromising your bite. Our focus is on helping you smile, laugh and live confidently, with care tailored to your needs. Your dentist will explain the options and answer your questions before treatment.' : 'Your dentist will explain the options and answer your questions before treatment. Book a consultation to discuss what might be right for you.'}</p>
+      </article>
+      <div className="rounded-[18px] border border-gold bg-navy px-8 py-6 text-white shadow-panel"><h2 className="font-heading text-[25px] font-semibold">Ready to discuss {name.toLowerCase()}?</h2><a href={href(`${bookPath}?type=${slug}`)} className="inline-flex min-h-11 items-center font-copy-bold text-[14px] font-bold text-[#e5bc77] hover:underline">Book a consultation and let our team talk you through your options.</a></div>
+    </div>
+  </>
+}
+
+function GoldLine() {
+  return <div className="mb-5 h-1 w-16 rounded-full bg-gold" />
+}
+
+function Information({ page }: { page: 'emergencies' | 'fees' | 'first-visit' }) {
+  const emergency = page === 'emergencies'
+  const feePage = page === 'fees'
+  const hero = emergency
+    ? ['Urgent dental care · Oxford', 'Dental Emergencies', 'Prompt, compassionate emergency dental care. If you have sudden tooth pain, swelling, trauma or a dental infection, call us immediately on 01865 493372 or 07985 716665. We aim to see emergency cases on the same day.', '43854e7357dac4bd']
+    : feePage
+      ? ['Transparent dental fees', 'Clear fees. Thoughtful care.', 'Our listed fees provide a guide to the cost of selected treatments. Please contact the practice for further information.', 'd065a49ebb6df695']
+      : ['Your first visit', 'A welcoming first step.', 'We want your first visit to Oxford Dental Centre to feel comfortable, clear and unhurried.', '06247139c6b98bfe']
+  return <>
+    <PageHero eyebrow={hero[0]} heading={hero[1]} description={hero[2]} image={hero[3]} />
+    <section className={`${wrap} pt-14 pb-18 md:pt-[70px] md:pb-[clamp(90px,10vw,147px)]`}>
+      <Eyebrow>{emergency ? 'When you need us' : feePage ? 'Practice fees' : 'What to expect'}</Eyebrow>
+      <h2 className={`${subhead} mt-5`}>{emergency ? 'Emergency care when it matters' : feePage ? 'Treatment fees' : 'Your first appointment'}</h2>
+      {!feePage && <p className="mt-8 max-w-[1100px] text-[18px] leading-[1.35] text-[#242722] md:mt-12">{emergency ? 'Our experienced team aims to provide fast, effective relief and help you understand the next steps. Please phone the practice as soon as possible so we can advise you.' : 'We believe exceptional dentistry begins with listening. Our independent Oxford practice brings clinical expertise and thoughtful technology together in a space designed around you.'}</p>}
+      {feePage ? <dl className="mt-10 grid max-w-[1180px] gap-4 sm:grid-cols-2 md:mt-[110px] md:gap-x-14 md:gap-y-7">
+        {fees.map(([name, price]) => <div key={name} className="grid min-h-[80px] grid-cols-[1fr_auto] items-center gap-2 rounded-2xl border border-edge bg-mist px-4 sm:grid-cols-[1fr_32%] md:px-6"><dt className="font-copy-medium text-[17px] font-medium md:text-[19px]">{name}</dt><dd className="font-copy-bold text-[17px] font-bold text-bronze md:text-[19px]">{price}</dd></div>)}
+      </dl> : emergency ? <div className="mt-10 grid max-w-[1160px] gap-6 md:mt-14 md:grid-cols-2 md:gap-10">
+        <article className={`${panel} min-h-[230px] p-7`}><GoldLine /><h3 className="font-heading text-[24px] font-semibold">Common dental emergencies</h3><p className={`${paragraph} mt-6`}>Toothache and dental abscesses · Broken or chipped teeth · Lost fillings or crowns · Gum swelling or bleeding · Painful wisdom teeth · Damaged or exposed implants · Broken or loose dentures.</p></article>
+        <article className={`${panel} min-h-[230px] bg-[#f0f5f8] p-7`}><GoldLine /><h3 className="font-heading text-[24px] font-semibold">Call us for urgent help</h3><p className={`${paragraph} mt-6`}>Practice: <a href={tel} className="underline">01865 493372</a><br />Emergency mobile: <a href={emergencyTel} className="underline">07985 716665</a><br />We aim to see emergency cases on the same day. Call first so our team can advise you.</p></article>
+      </div> : <div className="mt-10 grid max-w-[1160px] gap-6 sm:grid-cols-3 md:mt-[76px] md:gap-7">
+        {[
+          ['Unhurried appointments', 'Time to talk through your concerns and priorities.', 'ed951e4d69c6eb9c'],
+          ['Clear, honest advice', 'Understand your options and what happens next.', 'e1d3012804556d85'],
+          ['Thoughtful modern care', 'A considered approach to your dental health.', 'f3f121d499e08c11'],
+        ].map(([name, copy, image], index) => <article key={name} className={`${panel} overflow-hidden md:min-h-[260px] ${index === 1 ? 'bg-[#f0f5f8]' : ''}`}><Photo image={image} className="aspect-[4.35] rounded-[14px]" /><div className="p-6"><h3 className="font-heading text-[28px] leading-none font-semibold">{name}</h3><p className={`${paragraph} mt-5`}>{copy}</p></div></article>)}
+      </div>}
+      <ButtonLink to={emergency ? tel : bookPath} className={`min-w-[220px] justify-start md:min-w-[270px] ${page === 'first-visit' ? 'mt-10' : 'mt-12 md:mt-16'}`}>{emergency ? 'Call the practice: 01865 493372' : 'Book an appointment'}</ButtonLink>
+    </section>
+  </>
+}
+
+function Appointment({ initialType }: { initialType: string }) {
+  const [confirmed, setConfirmed] = useState<{ type: string; date: string; time: string } | null>(null)
+  const success = useRef<HTMLHeadingElement>(null)
+  const today = new Date()
+  const minDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  const options = [['consultation', 'New patient consultation'], ['check-up', 'Routine check-up'], ['hygiene', 'Hygiene appointment'], ...treatments.map(([value, label]) => [value, label]), ['other', 'Other enquiry']]
+
+  useEffect(() => { if (confirmed) success.current?.focus() }, [confirmed])
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    const date = new Date(`${String(data.get('date'))}T12:00:00`)
+    setConfirmed({
+      type: options.find(([value]) => value === data.get('type'))?.[1] ?? 'Appointment',
+      date: date.toLocaleDateString('en-GB', { dateStyle: 'long' }),
+      time: String(data.get('time')),
+    })
+  }
+
+  return <>
+    <PageHero eyebrow={<><span className="md:hidden">Appointments</span><span className="hidden md:inline">Appointments · Oxford Dental Centre</span></>} heading="Let’s arrange your visit." description={<><span className="md:hidden">Request an appointment and our team will contact you to discuss a suitable time.</span><span className="hidden md:inline">Request an appointment with our team. Share a few details and we will contact you to discuss a suitable time.</span></>} image="50027047db7a8594" compact mobileHide className="bg-[#e9f1f5] [&>div]:md:min-h-[340px]" />
+    <section className={`${wrap} pt-9 pb-14 md:pt-[60px] md:pb-[76px]`}>
+      <div className="grid items-start gap-7 lg:grid-cols-[2.22fr_1fr] lg:gap-12">
+        <div className="rounded-[20px] border border-edge bg-white p-5 sm:p-8 md:p-10">
+          {confirmed ? <div>
+            <h2 ref={success} tabIndex={-1} className={subhead}>Demo request complete</h2>
+            <p className={`${paragraph} mt-4`}>You tried the appointment request flow. Nothing was sent or stored, and no appointment was booked.</p>
+            <dl className="mt-5 space-y-2 rounded-xl bg-mist p-4 text-sm"><div><dt className="font-copy-bold font-bold">Appointment type</dt><dd>{confirmed.type}</dd></div><div><dt className="font-copy-bold font-bold">Preferred date and time</dt><dd>{confirmed.date} · {confirmed.time}</dd></div></dl>
+            <button className={`${action} mt-6 rounded-lg`} onClick={() => setConfirmed(null)}>Try another request</button>
+          </div> : <>
+            <h2 className="font-heading text-[34px] leading-tight font-semibold">Appointment request</h2>
+            <p className={`${paragraph} mt-4 hidden md:block`}>Please complete the details below. Fields are kept simple so the practice can contact you about your request.</p>
+            <form className="mt-6 grid gap-x-7 gap-y-5 sm:grid-cols-2 md:mt-10" onSubmit={submit}>
+              <Field label="Full name"><input className={fieldStyle} name="name" autoComplete="name" placeholder="Your name" required /></Field>
+              <Field label="Telephone number"><input className={fieldStyle} type="tel" name="telephone" autoComplete="tel" placeholder="Your contact number" required /></Field>
+              <Field label="Email address" wide><input className={fieldStyle} type="email" name="email" autoComplete="email" placeholder="Your email address" required /></Field>
+              <Field label="Appointment type"><select className={fieldStyle} name="type" required defaultValue={initialType}><option value="" disabled>Select appointment type</option>{options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
+              <Field label="Preferred date"><input className={fieldStyle} type="date" name="date" min={minDate} required /></Field>
+              <Field label="Preferred time"><select className={fieldStyle} name="time" defaultValue="" required><option value="" disabled>Choose a suitable time</option><option>Morning</option><option>Afternoon</option><option>No preference</option></select></Field>
+              <Field label="Additional details (optional)" wide><textarea className={`${fieldStyle} min-h-[116px] resize-y`} name="details" placeholder="Anything you would like the team to know" /></Field>
+              <div className="sm:col-span-2"><button type="submit" className={`${action} mt-3 w-full rounded-[9px] border border-gold sm:w-auto`}>Send appointment request</button><p className={`${paragraph} mt-5 text-[14px]`}>Demo only. Use sample details: this form does not send or store your information.</p></div>
+            </form>
+          </>}
+        </div>
+        <aside className="grid gap-6">
+          <Photo image="50027047db7a8594" className="aspect-[3/1] rounded-[10px] md:hidden" />
+          <div className="hidden min-h-[225px] rounded-[18px] bg-[#103451] p-8 text-white md:block lg:min-h-[350px]">
+            <h2 className="font-heading text-[30px] font-semibold">What happens next?</h2><p className="mt-6 text-[16px] leading-[1.35]">In a live site, the team would review your request and contact you to arrange an appointment. This demo doesn’t send a request or confirm an appointment.</p>
+          </div>
+          <div className="rounded-[18px] md:border md:border-edge md:bg-[#fceee6] md:p-8"><h2 className="font-heading text-[27px] font-semibold">Need urgent dental help?</h2><p className="mt-3 text-[15px] text-[#364751]">Please do not use this form for a dental emergency. Call the practice on <a href={emergencyTel} className="underline">{urgent}</a>.</p><a href={tel} className="mt-3 inline-flex min-h-11 items-center font-copy-bold text-[14px] font-bold hover:underline">General enquiries: {phone}</a></div>
+        </aside>
+      </div>
+      <p className="mt-11 text-[14px] text-body md:mt-14">{clinic} · {address}</p>
+    </section>
+  </>
+}
+
+function Field({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
+  return <label className={`block min-w-0 font-copy-medium text-[14px] font-medium ${wide ? 'sm:col-span-2' : ''}`}>{label}{children}</label>
+}
+
+function Contact() {
+  return <>
+    <PageHero eyebrow={clinic} heading="Your next step starts with a conversation." description="Call our friendly team or get in touch to arrange an appointment." compact />
+    <section className={`${wrap} py-14`}><div className={`${panel} max-w-[670px] p-7`}><GoldLine /><h2 className={subhead}>Contact the practice</h2><address className="mt-4 not-italic text-body">{address}<br /><a className={textAction} href={tel}>{phone}</a><br /><a className={`${textAction} break-all`} href="mailto:info@oxforddentalcentre.co.uk">info@oxforddentalcentre.co.uk</a><br /><a href={emergencyTel} className={textAction}>Emergency: {urgent}</a></address><ButtonLink className="mt-4" /></div></section>
+  </>
+}
+
+function getLocation() {
+  const [route, query = ''] = window.location.hash.slice(1).split('?')
+  return { route: route || '/', type: new URLSearchParams(query).get('type') || '' }
+}
+
+export default function App() {
+  const [location, setLocation] = useState(getLocation)
+  const main = useRef<HTMLElement>(null)
+  const navigated = useRef(false)
+  const { route, type } = location
+  const service = treatments.find(([slug]) => serviceHref(slug) === route)
+  const pageTitle = service?.[1] ?? (route === bookPath ? 'Book an appointment' : pages.find(([to]) => to === route)?.[1])
+
+  useEffect(() => {
+    function navigate() { navigated.current = true; setLocation(getLocation()) }
+    window.addEventListener('hashchange', navigate)
+    return () => window.removeEventListener('hashchange', navigate)
+  }, [])
+
+  useEffect(() => {
+    document.title = pageTitle ? `${pageTitle} | ${clinic}` : clinic
+    if (navigated.current) {
+      window.scrollTo(0, 0)
+      main.current?.focus({ preventScroll: true })
+    }
+  }, [route, type, pageTitle])
+
+  // Reveal page sections once as they enter the viewport. Each element is
+  // unobserved after its first reveal, so the effect never loops on scroll.
+  useEffect(() => {
+    const root = main.current
+    if (!root || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!('IntersectionObserver' in window)) return
+
+    const targets = Array.from(root.querySelectorAll<HTMLElement>(
+      'section > div, section > article, section > header, main > div > section > div, main > section > div'
+    ))
+    const uniqueTargets = [...new Set(targets)].filter((element) => {
+      return !element.closest('header, footer') && element.getBoundingClientRect().height > 0
+    })
+
+    uniqueTargets.forEach((element, index) => {
+      element.classList.add('scroll-reveal')
+      element.style.setProperty('--reveal-delay', `${Math.min(index % 4, 3) * 75}ms`)
+    })
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return
+        const element = entry.target as HTMLElement
+        element.classList.add('is-visible')
+        observer.unobserve(element)
+      })
+    }, { threshold: 0.12, rootMargin: '0px 0px -48px 0px' })
+
+    uniqueTargets.forEach((element) => observer.observe(element))
+    return () => observer.disconnect()
+  }, [route, type])
+
+  let content: ReactNode
+  if (service) content = <Detail treatment={service} />
+  else if (route === treatmentPath) content = <Treatments />
+  else if (route === bookPath) content = <Appointment initialType={type} />
+  else if (route === '/emergencies' || route === '/fees' || route === visitPath) content = <Information page={route.slice(1) as 'emergencies' | 'fees' | 'first-visit'} />
+  else if (route === '/about') content = <Profile standalone />
+  else if (route === '/contact') content = <Contact />
+  else content = <Home />
+
+  return <div className="flex min-h-dvh flex-col">
+    <SiteHeader key={route} route={route} />
+    <main key={`${route}:${type}`} ref={main} tabIndex={-1} className={`grow outline-none ${navigated.current ? `animate-dissolve ${route === '/' ? '[animation-duration:200ms]' : ''}` : ''}`}>{content}</main>
+    <Footer />
+  </div>
+}
