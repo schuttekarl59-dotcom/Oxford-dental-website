@@ -198,7 +198,11 @@ function Profile({ standalone = false }: { standalone?: boolean }) {
 
   return <section className="bg-sand">
     <div className={`${wrap} grid gap-8 py-14 md:grid-cols-[.9fr_1fr] md:items-center md:gap-[12%] md:py-[72px]`}>
-      <Photo image="a357395d61a2474d" alt="A dentist explaining a dental model during a consultation" className="order-2 aspect-[4/3] w-full rounded-[18px] md:order-first md:aspect-[.94] md:w-[88%]" />
+      <img
+  src={`${import.meta.env.BASE_URL}assets/dr-leonard-bowora.webp`}
+  alt="Dr Leonard Bowora, Principal Dentist at Oxford Dental Centre"
+  className="order-2 aspect-[4/3] w-full rounded-[18px] object-cover object-center md:order-first md:aspect-[.94] md:w-[88%]"
+/>
       <div>
         <Eyebrow inter>Meet your dentist</Eyebrow>
         <h2 className={`${homeHeading} mt-6`}><span className="md:hidden">Dr Leonard Bowora</span><span className="hidden md:inline">Meet Dr Leonard<br />Bowora.</span></h2>
@@ -223,8 +227,16 @@ function Home() {
             <TextLink to={treatmentPath} className="hidden sm:inline-flex">EXPLORE OUR TREATMENTS <span aria-hidden>→</span></TextLink>
           </div>
         </div>
-        <Photo image="cb77bb7cf4353cc8" alt="A conversation at Oxford Dental Centre" className="hidden aspect-[560/620] w-full rounded-[24px] md:block" />
-        <Photo image="cb77bb7cf4353cc8" alt="A welcoming patient consultation in a dental practice" className="aspect-[354/300] w-full rounded-[20px] md:hidden" />
+ <img
+  src={`${import.meta.env.BASE_URL}assets/dr-leonard-bowora.webp`}
+  alt="Dr Leonard Bowora, Principal Dentist at Oxford Dental Centre"
+  className="hidden aspect-[560/620] w-full rounded-[24px] object-cover object-center md:block"
+/>
+        <img
+  src={`${import.meta.env.BASE_URL}assets/dr-leonard-bowora.webp`}
+  alt="Dr Leonard Bowora, Principal Dentist at Oxford Dental Centre"
+  className="aspect-[354/300] w-full rounded-[20px] md:hidden"
+ />
       </div>
     </section>
     <div className="bg-navy text-white">
