@@ -6,7 +6,7 @@ const phone = '+44 1865 493372'
 const urgent = '+44 7985 716665'
 const tel = 'tel:+441865493372'
 const emergencyTel = 'tel:+447985716665'
-const assetPath = (file: string) => `${import.meta.env.BASE_URL}assets/${file}`
+const assetPath = (file: string) => `${(import.meta as ImportMeta & { env: { BASE_URL: string } }).env.BASE_URL}assets/${file}`
 const visitPath = '/first-visit'
 const bookPath = '/appointment'
 const treatmentPath = '/treatments'
@@ -74,7 +74,7 @@ function Photo({ image, alt = '', className }: { image: string; alt?: string; cl
 
 function Wordmark() {
   const [failed, setFailed] = useState(false)
-  return <a href={href('/')} aria-label="Oxford Dental Centre home" className="flex h-[60px] w-[190px] shrink-0 items-center lg:h-[82px] lg:w-[238px]">
+  return <a href={href('/')} aria-label="Oxford Dental Centre home" className="flex h-[54px] w-[145px] shrink-0 items-center sm:h-[60px] sm:w-[170px] lg:h-[82px] lg:w-[238px]">
     {failed ? <span className="font-heading text-[21px] leading-none font-semibold sm:text-[24px]">{clinic}</span> : <img src={assetPath("10e16ef778f4187e.png")} alt="" className="size-full object-contain" onError={() => setFailed(true)} />}
   </a>
 }
@@ -91,13 +91,23 @@ function SiteHeader({ route }: { route: string }) {
       </div>
     </div>
     <div className={`border-b ${isHome ? 'border-[#dae4ec]' : 'border-gold'}`}>
-      <div className={`${wrap} flex min-h-[78px] items-center justify-between gap-5 xl:min-h-[111px]`}>
+      <div className={`${wrap} flex min-h-[72px] min-w-0 items-center justify-between gap-2 sm:gap-3 lg:min-h-[78px] lg:gap-5 xl:min-h-[111px]`}>
         <Wordmark />
         <nav aria-label="Main navigation" className="hidden items-center gap-4 lg:flex xl:gap-7">
           {pages.map(([to, label]) => <a key={to} href={href(to)} aria-current={route === to || route.startsWith(`${to}/`) ? 'page' : undefined} className="flex min-h-11 items-center whitespace-nowrap font-inter-medium text-[12px] font-medium hover:underline aria-[current=page]:underline underline-offset-4">{label}</a>)}
         </nav>
-        <ButtonLink pill className="hidden min-w-[170px] font-inter-medium font-medium lg:inline-flex xl:min-w-[246px]" />
-        <button ref={menuButton} type="button" aria-expanded={open} aria-controls="mobile-navigation" aria-label={open ? 'Close navigation' : 'Open navigation'} className="grid size-11 place-items-center rounded-lg border border-edge text-[22px] lg:hidden" onClick={() => setOpen(!open)}>
+       <div className="hidden lg:block">
+  <ButtonLink pill className="min-w-[170px] font-inter-medium font-medium xl:min-w-[246px]" />
+</div>
+
+<a
+  href={href(bookPath)}
+  className="ml-auto inline-flex min-h-10 shrink-0 items-center justify-center rounded-full bg-navy px-4 text-[11px] font-bold uppercase text-white lg:hidden"
+>
+  <span className="sm:hidden">Book</span>
+  <span className="hidden sm:inline">Book an appointment</span>
+</a>
+        <button ref={menuButton} type="button" aria-expanded={open} aria-controls="mobile-navigation" aria-label={open ? 'Close navigation' : 'Open navigation'} className="grid size-11 shrink-0 place-items-center rounded-lg border border-edge text-[22px] lg:hidden" onClick={() => setOpen(!open)}>
           <span aria-hidden style={{ fontFamily: "'Inter:Regular', 'Noto Sans Math:Regular', 'Noto Sans Symbols2:Regular', 'Noto Sans Symbols:Regular', 'Noto Sans:Regular', sans-serif" }}>{open ? '×' : '☰'}</span>
         </button>
       </div>
